@@ -11,13 +11,19 @@ checkout, and writes one report even when individual reviewers fail.
 
 ## Usage
 
-Resolve `SKILL_DIR` to the directory containing this file, then run:
+Resolve `SKILL_DIR` to the directory containing this file. The normal command uses the
+runner's default timeout and writes `./pr-review-123.md`:
 
 ```bash
 python3 "$SKILL_DIR/scripts/review_pr.py" "https://github.com/OWNER/REPO/pull/123"
 ```
 
-The default output is `./pr-review-123.md`. Override it or the per-command timeout:
+If the execution tool has a 600-second foreground limit, launch the command above with
+`terminal` using `background=true` and `notify=true` from the outset. Retain the returned
+`session_id` for `process_manage`. Do not pass `--timeout`.
+
+Use `--output` to change the report path. The following timeout override is only for
+when the user explicitly requests a different per-invocation budget (here, 2,400 seconds):
 
 ```bash
 python3 "$SKILL_DIR/scripts/review_pr.py" \
@@ -26,13 +32,30 @@ python3 "$SKILL_DIR/scripts/review_pr.py" \
   --timeout 2400
 ```
 
+## Execution rules
+
+- Use the runner's default of 1,800 seconds per CLI invocation for each reviewer and
+  synthesis. Pass `--timeout` only when the user explicitly requests a different value.
+  Never shorten it to fit a tool-call, turn, or foreground execution limit.
+- If the runner may outlast a foreground tool call, launch it as a managed background
+  process from the outset and retain its process ID (the tool's `session_id`). A tool wait
+  expiring is not a reviewer timeout: leave the runner running and retrieve its result
+  through the completion notification or managed process status.
+- Do not report the review as complete until the runner has exited, the report has been
+  verified, and the original checkout has been confirmed restored. Name each failed
+  reviewer or synthesis section even if the runner exits zero.
+
 ## Procedure
 
 1. Run the script from a clean checkout of the PR's repository. The script refuses to switch
    branches when tracked or untracked changes exist.
-2. Let the script finish all four reviews. Do not replace failed sections manually; their exit,
-   timeout, or authentication errors are part of the report.
-3. Return the absolute report path and name any failed reviewer sections.
+2. Record the original branch and HEAD commit (or the detached HEAD commit) before launch.
+   Let the script finish all four reviews and synthesis. Do not replace failed sections
+   manually; their exit, timeout, or authentication errors are part of the report.
+3. After exit, read the generated report and check all four reviewer sections and the
+   synthesis. Compare the current checkout to the recorded branch and commit, or confirm
+   HEAD is still detached at the recorded commit. Return the absolute report path and name
+   any failed sections. If the report or checkout cannot be verified, report the blocker.
 
 The script invokes these configurations:
 
@@ -50,7 +73,7 @@ The script invokes these configurations:
 - Never force checkout, discard changes, or modify global CLI configuration.
 - Treat each reviewer independently. A timeout or nonzero exit becomes a clearly labeled error
   in that section while later reviewers continue.
-- Restore the original branch or detached commit after report generation. If restoration fails,
+- Restore the original branch or detached commit after the reviewer invocations. If restoration fails,
   print a prominent warning and retain the report.
 
 ## Output contract
