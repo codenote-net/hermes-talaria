@@ -55,8 +55,16 @@ if name == 'gh':
         base = os.environ['BASE_SHA']
         if n and os.environ.get('STALE') == 'head': head = base
         if n and os.environ.get('STALE') == 'base': base = head
-        print(json.dumps(dict(number=1, state='open', draft=False,
-            head=dict(sha=head), base=dict(sha=base, repo=dict(full_name='example/project')))))
+        api_mode = os.environ.get('API_MODE')
+        if api_mode == 'malformed':
+            print('{bad json')
+        else:
+            print(json.dumps(dict(number=1, state='open', draft=False,
+                head=dict(sha=head), base=dict(sha=base, repo=dict(full_name='example/project')))), flush=True)
+        if api_mode == 'hint': print('hint: try gh event listen', file=sys.stderr)
+        if api_mode == 'fail':
+            print('fixture API unavailable', file=sys.stderr)
+            sys.exit(7)
     elif args != ['auth', 'status']: sys.exit(90)
     sys.exit(0)
 if args[:2] in (['auth','status'], ['login','status']): sys.exit(0)
@@ -78,7 +86,7 @@ print('FIXTURE ONLY: reviewer subprocess executed')
             executable.chmod(0o755)
         env = {"PATH": str(bindir) + os.pathsep + os.environ["PATH"],
                "HEAD_SHA": self.head, "BASE_SHA": self.base, "CALL_LOG": str(self.log),
-               "COUNTER": str(self.root / "counter"), "MODE": "", "STALE": ""}
+               "COUNTER": str(self.root / "counter"), "MODE": "", "STALE": "", "API_MODE": ""}
         self.env = patch.dict(os.environ, env)
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -125,6 +133,29 @@ print('FIXTURE ONLY: reviewer subprocess executed')
             self.assertNotEqual(item["cwd"], str(self.repo))
             self.assertFalse(Path(item["cwd"]).exists())
         self.assertEqual([x["exit_code"] for x in report["raw_reviews"]], [0] * 4)
+        self.assert_preserved()
+
+    def test_metadata_stderr_hint_does_not_block_reviews(self):
+        os.environ["API_MODE"] = "hint"
+        report = runner.review(self.repo, URL)
+        self.assertTrue(report["review_complete"])
+        self.assertEqual(len(self.calls()), 4)
+        self.assert_preserved()
+
+    def test_metadata_nonzero_exit_reports_code_and_stderr(self):
+        os.environ["API_MODE"] = "fail"
+        with self.assertRaises(ValueError) as error:
+            runner.review(self.repo, URL)
+        self.assertIn("(7)", str(error.exception))
+        self.assertIn("fixture API unavailable", str(error.exception))
+        self.assertFalse(self.log.exists())
+        self.assert_preserved()
+
+    def test_metadata_malformed_stdout_blocks_reviews(self):
+        os.environ["API_MODE"] = "malformed"
+        with self.assertRaisesRegex(ValueError, "invalid JSON.*repos/example/project/pulls/1"):
+            runner.review(self.repo, URL)
+        self.assertFalse(self.log.exists())
         self.assert_preserved()
 
     def test_failure_continues_and_writes_incomplete_report(self):

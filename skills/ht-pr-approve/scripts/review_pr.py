@@ -53,7 +53,14 @@ def checked(command, repo):
 
 def live(repo, match):
     endpoint = f"repos/{match['owner']}/{match['repo']}/pulls/{match['number']}"
-    data = json.loads(checked(["gh", "api", endpoint], repo))
+    result = subprocess.run(["gh", "api", endpoint], cwd=repo, capture_output=True, timeout=60)
+    if result.returncode:
+        stderr = result.stderr.decode(errors="replace").strip()
+        raise ValueError(f"gh api {endpoint} failed ({result.returncode}): {stderr}")
+    try:
+        data = json.loads(result.stdout)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ValueError(f"invalid JSON from gh api {endpoint}: {exc}") from exc
     if data["base"]["repo"]["full_name"].lower() != f"{match['owner']}/{match['repo']}".lower():
         raise ValueError("PR repository mismatch")
     if data["number"] != int(match["number"]):
