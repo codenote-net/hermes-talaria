@@ -85,8 +85,9 @@ The four sequential commands use the same models and flags as `ht-pr-multi-revie
 - Claude: `claude --permission-mode auto -p --model claude-opus-5-5 --effort high
   --no-session-persistence`, once for `/review URL`, `/security-review URL`, and
   `/code-review URL`. Each prompt adds pinned head/base and no-publication instructions.
-- Codex: `codex --yolo review -c 'model="gpt-6.2-sol"'
-  -c 'model_reasoning_effort="high"' -c 'service_tier="priority"' --base BASE_SHA`.
+- Codex: `codex --yolo review` with the following arguments, then `--base BASE_SHA`:
+
+  `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"'`
 
 The runner records raw combined stdout/stderr, exact commands, individual exit codes,
 head/base/merge-base, worktree checks, and before/after live metadata. Nonzero exits,

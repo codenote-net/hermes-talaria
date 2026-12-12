@@ -241,9 +241,7 @@ inspection checkout:
 
 ```text
 codex exec --ephemeral --sandbox read-only \
-  -c model='"gpt-6.2-sol"' \
-  -c model_reasoning_effort='"low"' \
-  -c service_tier='"fast"' \
+  -c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"' \
   '<PROMPT BEGINNING WITH /review>'
 
 claude --permission-mode plan -p \

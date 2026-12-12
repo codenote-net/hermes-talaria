@@ -41,11 +41,27 @@ Use the canonical schemas and official initializer, baseline capture, and pre-la
 
 Use these settings verbatim on every applicable child invocation:
 
-- **Codex implementation and fixes**: `model="gpt-6.2-sol"`,
-  `model_reasoning_effort="low"`, `service_tier="fast"`; use `/goal` followed by the
-  parent-provided issue snapshot.
-- **Codex local review**: `model="gpt-6.2-sol"`, `model_reasoning_effort="low"`,
-  `service_tier="fast"`; use `/review`.
+Choose one Codex profile per invocation. Replace `<PROFILE_FLAGS>` with the entire
+argument list from the corresponding row.
+
+| Profile | CLI arguments |
+| --- | --- |
+| implementation | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="medium"' -c 'service_tier="standard"'` |
+| fix | `-c 'model="gpt-6.2-sol"' -c 'model_reasoning_effort="medium"' -c 'service_tier="standard"'` |
+| escalation | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"'` |
+| review | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"'` |
+
+- Use `implementation` for the initial work and `review` for every local Codex review.
+  Start implementation and fix prompts with `/goal` and the immutable issue snapshot.
+  Begin review prompts with `/review`.
+- Use `fix` for first attempts at local or published P0/P1 findings and actionable CI failures.
+  Use `escalation` for the whole batch if any root cause persists or recurs after an attempted
+  fix. Compare retained findings and CI evidence by failure and affected behavior across rounds,
+  even when wording or line numbers change. Also use it for complex conflicts within authorized
+  work. Never override a required stop or change the publication rules to resolve a conflict.
+- Each escalated fix counts toward the same ten-fix limit. Keep the original profile for
+  report-only repairs. Record the selected profile and reason in the orchestrator's notes.
+
 - **Claude Code local code review**: model `Sonnet 5.5` (`claude-sonnet-5-5`), reasoning effort
   `medium`; use `/code-review`.
 - **Claude Code local security review**: model `Sonnet 5.5` (`claude-sonnet-5-5`), reasoning effort
@@ -66,8 +82,7 @@ P0/P1 findings without widening scope.
 Apply Codex settings per process; never edit global configuration. Use this command shape:
 
 ```bash
-codex --yolo exec --ephemeral -c model='"gpt-6.2-sol"' \
-  -c model_reasoning_effort='"low"' -c service_tier='"fast"' '<PROMPT>'
+codex --yolo exec --ephemeral <PROFILE_FLAGS> '<PROMPT>'
 ```
 
 Apply the selected Claude Code model and effort per process; never rely on a global default. Use
