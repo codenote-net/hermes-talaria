@@ -33,9 +33,8 @@ Run exactly these three independent reviews:
 3. Codex `/review`
 
 Use Claude Sonnet 5.5 (`claude-sonnet-5-5`) with reasoning effort `medium` for both Claude Code
-reviews and GPT-6.2 Sol (`gpt-6.2-sol`) with reasoning effort `low` and service tier `fast` for the
-Codex review, unless the user explicitly supplied different model settings. Apply these settings
-per process; do not edit global CLI configuration. Invoke Claude Code non-interactively with
+reviews and the Codex review settings below, unless the user explicitly supplied different model
+settings. Apply these settings per process; do not edit global CLI configuration. Invoke Claude Code non-interactively with
 `--no-session-persistence` and `--permission-mode plan`, and explicitly disallow its file-editing
 tools. Invoke Codex with `exec --ephemeral --sandbox read-only`; begin its prompt with `/review`.
 Do not use `--yolo`, `--dangerously-skip-permissions`, `danger-full-access`, or a writable sandbox.
@@ -115,9 +114,7 @@ claude --permission-mode plan -p --no-session-persistence \
   '<PROMPT BEGINNING WITH THE REQUIRED SLASH COMMAND>'
 
 codex exec --ephemeral --sandbox read-only \
-  -c model='"gpt-6.2-sol"' \
-  -c model_reasoning_effort='"low"' \
-  -c service_tier='"fast"' \
+  -c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"' \
   '<PROMPT BEGINNING WITH /review>'
 ```
 

@@ -67,6 +67,20 @@ Set `HERMES_DIR` to install into a location other than `~/.hermes`. You can also
 
 Never commit secrets to this repository.
 
+## Codex profiles
+
+Edit the model, effort and speed defaults in [the profile sync script](scripts/ht-sync-codex-profiles.py).
+Run the following commands from the repository root and commit the generated changes with the script.
+
+```bash
+python3 scripts/ht-sync-codex-profiles.py
+python3 scripts/ht-sync-codex-profiles.py --check
+```
+
+Each skill carries its own CLI arguments so standalone installs work without the sync script.
+Standard speed overrides a global Fast preference for these calls. The issue loop uses Sol for
+routine fixes and switches to Astra with high reasoning effort for recurring failures.
+
 ## Public subprocessor dependency mapping
 
 Run `/ht-service-dependency-map https://www.shopify.com/` to trace publicly

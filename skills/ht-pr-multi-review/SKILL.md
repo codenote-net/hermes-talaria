@@ -61,8 +61,10 @@ The script invokes these configurations:
 
 - Claude Code: `claude --permission-mode auto -p --model claude-opus-5-5 --effort high`, once
   for each of `/review <PR_URL>`, `/security-review <PR_URL>`, and `/code-review <PR_URL>`.
-- Codex: `codex --yolo review --base <remote-base>` with `model="gpt-6.2-sol"`,
-  `model_reasoning_effort="high"`, and `service_tier="priority"` (the current CLI's Fast tier).
+- Codex: `codex --yolo review` with these arguments and `--base <remote-base>`:
+
+  `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"'`
+
 - Summary: an ephemeral `codex --yolo exec` call with the same Codex model, effort, and tier.
 
 ## Preconditions and safety

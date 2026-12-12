@@ -37,8 +37,8 @@ Use the dedicated Codex CLI model option; do not rewrite the user's global Codex
 and do not describe the model as the ambiguous phrase "gpt-6 in Luna mode":
 
 ```bash
-codex --yolo exec --model gpt-6-luna \
-  --config model_reasoning_effort='"low"' \
+codex --yolo exec \
+  --model gpt-6-luna -c 'model_reasoning_effort="low"' -c 'service_tier="standard"' \
   --ephemeral --skip-git-repo-check \
   -C "<ABSOLUTE_OUTPUT_DIR>" \
   "Run the video-to-minutes workflow described in <ABSOLUTE_SKILL_MD_PATH>. Process \
@@ -212,8 +212,8 @@ default for normal use; choose a distinct ID only for an intentionally independe
 7. **Verify with the main model.** Start a second Codex CLI pass with the exact same model ID:
 
    ```bash
-   codex --yolo exec --model gpt-6-luna \
-     --config model_reasoning_effort='"low"' \
+   codex --yolo exec \
+     --model gpt-6-luna -c 'model_reasoning_effort="low"' -c 'service_tier="standard"' \
      --ephemeral --skip-git-repo-check \
      -C "<ABSOLUTE_OUTPUT_DIR>" \
      "Read <ABSOLUTE_TRANSCRIPT_PATH> and <ABSOLUTE_DRAFT_PATH>. Inspect relevant captures in \
@@ -277,8 +277,8 @@ default for normal use; choose a distinct ID only for an intentionally independe
     model ID `gpt-6-luna`; pass it with `--model` or `-m` for every Luna run.
 11. **Running Codex in a non-Git output directory without an override.** Meeting artifacts often
     live outside a repository. Pass `--skip-git-repo-check` so the one-shot run can start there.
-12. **Relying on the user's default reasoning level.** Pass
-    `--config model_reasoning_effort='"low"'` on every Luna invocation. This keeps the workflow
+12. **Relying on the user's default reasoning level.** Pass the explicit effort and service tier
+    shown above on both Luna invocations. This keeps the workflow
     lightweight while retaining a small reasoning budget, without modifying global configuration.
 13. **Blocking on long transcription in one terminal call.** For recordings of 10 minutes or
     longer, start a background process and poll it. A terminal timeout can discard a partial

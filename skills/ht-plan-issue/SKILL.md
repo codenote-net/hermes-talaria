@@ -146,14 +146,11 @@ both the same repository URL, target SHA, user request, applicable instruction p
 title/body revision, and review criteria. Explicitly state that the supplied plan revision and
 target SHA are authoritative and that they must not fetch GitHub or inspect another ref.
 
-Use the same fixed model choices as `ht-issue-loop` while enforcing a stricter read-only review
-boundary:
+Apply these settings per process and keep both reviewers read-only:
 
 ```text
 codex exec --ephemeral --sandbox read-only \
-  -c model='"gpt-6.2-sol"' \
-  -c model_reasoning_effort='"low"' \
-  -c service_tier='"fast"' \
+  -c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="medium"' -c 'service_tier="standard"' \
   '<PROMPT BEGINNING WITH /review>'
 
 claude --permission-mode plan -p \
