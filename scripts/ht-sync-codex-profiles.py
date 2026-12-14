@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
-TIER = "standard"
+TIER = "default"
 ASTRA = "gpt-6.3-astra"
 PROFILES = {
     "planning": (ASTRA, "medium"),

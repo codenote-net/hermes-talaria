@@ -114,7 +114,7 @@ claude --permission-mode plan -p --no-session-persistence \
   '<PROMPT BEGINNING WITH THE REQUIRED SLASH COMMAND>'
 
 codex exec --ephemeral --sandbox read-only \
-  -c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"' \
+  -c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="default"' \
   '<PROMPT BEGINNING WITH /review>'
 ```
 

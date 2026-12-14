@@ -33,12 +33,12 @@ class CodexProfileTest(unittest.TestCase):
                  patch.object(review, "git_output", side_effect=[directory, "(command produced no output)"]), \
                  patch.object(review, "run", side_effect=run):
                 self.assertEqual(review.main(), 0)
-            self.assertIn('Codex: `gpt-6.3-astra`, reasoning effort `high`, service tier `standard`',
+            self.assertIn('Codex: `gpt-6.3-astra`, reasoning effort `high`, service tier `default`',
                           output.read_text())
 
         self.assertEqual([cmd[2] for cmd in commands], ["review", "exec"])
         for cmd in commands:
             self.assertEqual(cmd[3:9], [
                 "-c", 'model="gpt-6.3-astra"', "-c", 'model_reasoning_effort="high"',
-                "-c", 'service_tier="standard"',
+                "-c", 'service_tier="default"',
             ])
