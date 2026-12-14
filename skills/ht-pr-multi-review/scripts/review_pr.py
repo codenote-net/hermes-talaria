@@ -30,18 +30,22 @@ CODEX_FLAGS = [
 ]
 
 
-def run(command: Sequence[str], timeout: int, cwd: Path) -> tuple[int, str]:
+def run(command: Sequence[str], timeout: int, cwd: Path, *, stdout_only: bool = False) -> tuple[int, str]:
     try:
         completed = subprocess.run(
             list(command), cwd=cwd, text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=timeout, check=False,
+            stderr=subprocess.PIPE if stdout_only else subprocess.STDOUT,
+            timeout=timeout, check=False,
         )
         output = completed.stdout.strip()
+        if stdout_only and completed.returncode and completed.stderr:
+            output = f"{output}\n{completed.stderr.strip()}".strip()
         return completed.returncode, output or "(command produced no output)"
     except subprocess.TimeoutExpired as exc:
-        partial = exc.stdout or ""
-        if isinstance(partial, bytes):
-            partial = partial.decode(errors="replace")
+        partial = "\n".join(
+            stream.decode(errors="replace") if isinstance(stream, bytes) else stream
+            for stream in (exc.stdout, exc.stderr) if stream
+        )
         message = f"ERROR: timed out after {timeout} seconds."
         if partial.strip():
             message += f"\n\nPartial output:\n{partial.strip()}"
@@ -107,13 +111,13 @@ def main() -> int:
         if status != "(command produced no output)":
             raise RuntimeError("working tree is not clean; commit, stash, or remove changes before PR checkout")
 
-        repo_code, repo_name = run(["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], 60, top)
+        repo_code, repo_name = run(["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], 60, top, stdout_only=True)
         expected = f"{match['owner']}/{match['repo']}"
         if repo_code or repo_name.lower() != expected.lower():
             raise RuntimeError(f"current repository is `{repo_name}`; run this skill from `{expected}`")
 
         meta_code, meta_text = run(
-            ["gh", "pr", "view", args.pr_url, "--json", "number,title,url,baseRefName"], 60, top
+            ["gh", "pr", "view", args.pr_url, "--json", "number,title,url,baseRefName"], 60, top, stdout_only=True
         )
         if meta_code:
             raise RuntimeError(f"could not read PR metadata:\n{meta_text}")

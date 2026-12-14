@@ -47,15 +47,24 @@ python3 "$SKILL_DIR/scripts/review_pr.py" \
 
 ## Procedure
 
-1. Run the script from a clean checkout of the PR's repository. The script refuses to switch
-   branches when tracked or untracked changes exist.
-2. Record the original branch and HEAD commit (or the detached HEAD commit) before launch.
-   Let the script finish all four reviews and synthesis. Do not replace failed sections
-   manually; their exit, timeout, or authentication errors are part of the report.
-3. After exit, read the generated report and check all four reviewer sections and the
-   synthesis. Compare the current checkout to the recorded branch and commit, or confirm
-   HEAD is still detached at the recorded commit. Return the absolute report path and name
-   any failed sections. If the report or checkout cannot be verified, report the blocker.
+1. Follow the `github` skill's PR review preflight: inspect checkout status and the worktree
+   list, and record the PR head, base and changed-file set. Run only from a clean checkout
+   where switching is allowed. If none is suitable, follow `git-worktree-safety`'s clean
+   automation procedure: obtain permission first, use a detached temporary worktree, and
+   pass an absolute `--output` path outside it. Do not clean or switch a shared checkout.
+2. Record the runner checkout's starting branch and HEAD (or detached HEAD) before launch.
+   Let all four reviews and synthesis finish. Do not replace failed sections manually.
+   If metadata parsing fails before checkout, verify process exit and unchanged checkout
+   before retrying. Parse successful `gh --json` and `--jq` lookups from stdout alone:
+   stderr advisories can invalidate otherwise valid output. Retain stderr for command failures
+   and preserve the combined reviewer logs in the report.
+3. After exit, verify all four original verdicts and the synthesis against the recorded PR
+   scope, then recheck the live PR head and base. Verify checkout restoration before removing
+   any temporary worktree, and verify the original shared checkout and worktree list afterward.
+   Apply the `github` skill's reporting rules: lead with the unique explicit P0/P1 counts;
+   keep `important`, `nit`, and other native labels without inventing a mapping. Return the
+   absolute report path and identify failed or incomplete sections and unverified runtime
+   checks separately. If the report or checkout cannot be verified, report the blocker.
 
 The script invokes these configurations:
 
