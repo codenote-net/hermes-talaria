@@ -1,0 +1,1 @@
+> Official partner wording: サインアウト

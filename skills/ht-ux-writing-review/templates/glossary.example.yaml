@@ -1,0 +1,10 @@
+# Example only. Not a product decision or an automatic replacement rule.
+terms:
+  - id: logout
+    locale: ja
+    preferred: ログアウト
+    alternatives: [サインアウト]
+    description: End current session
+    scope: [ui, notification, help]
+    exceptions: [Official third-party wording]
+    status: proposed
