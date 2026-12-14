@@ -81,6 +81,26 @@ Each skill carries its own CLI arguments so standalone installs work without the
 These calls explicitly select Codex's `default` service tier rather than inheriting the user's tier setting.
 The issue loop uses Sol for routine fixes and switches to Astra with high reasoning effort for recurring failures.
 
+## UX writing and terminology
+
+Use [ht-ux-writing-review](skills/ht-ux-writing-review/SKILL.md) in a local Git checkout.
+Install the helper dependency in a Python 3.10+ virtual environment with
+`python3 -m pip install -r skills/ht-ux-writing-review/scripts/requirements.txt` from this repository.
+
+```text
+/ht-ux-writing-review audit
+/ht-ux-writing-review review base=<commit> head=<commit>
+/ht-ux-writing-review propose audit=<path-to-audit.json>
+/ht-ux-writing-review fix preview
+/ht-ux-writing-review fix apply preview=<path-to-preview.json>
+```
+
+Audits work without a glossary. Product rules stay in the target repository and reports
+stay outside it. Only verified, approved whole JSON translation values are eligible for
+explicit application. [Scheduling examples](skills/ht-ux-writing-review/references/cron.md)
+do not register jobs. Run the offline tests with
+`python3 -B -m unittest discover -s skills/ht-ux-writing-review/tests -v`.
+
 ## Public subprocessor dependency mapping
 
 Run `/ht-service-dependency-map https://www.shopify.com/` to trace publicly
