@@ -126,7 +126,7 @@ print('FIXTURE ONLY: reviewer subprocess executed')
             self.assertTrue(item["args"][-1].startswith(f"/{slash} {URL}\n"))
             self.assertIn(self.head, item["args"][-1])
             self.assertIn(self.base, item["args"][-1])
-        self.assertEqual(calls[-1]["args"], ["--yolo", "review", "-c", 'model="gpt-6.3-astra"', "-c", 'model_reasoning_effort="high"', "-c", 'service_tier="standard"', "--base", self.base])
+        self.assertEqual(calls[-1]["args"], ["--yolo", "review", "-c", 'model="gpt-6.3-astra"', "-c", 'model_reasoning_effort="high"', "-c", 'service_tier="default"', "--base", self.base])
         for item in calls:
             self.assertEqual(item["head"], self.head)
             self.assertEqual(item["source"], "head = 2\n")

@@ -46,10 +46,10 @@ argument list from the corresponding row.
 
 | Profile | CLI arguments |
 | --- | --- |
-| implementation | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="medium"' -c 'service_tier="standard"'` |
-| fix | `-c 'model="gpt-6.2-sol"' -c 'model_reasoning_effort="medium"' -c 'service_tier="standard"'` |
-| escalation | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"'` |
-| review | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"'` |
+| implementation | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="medium"' -c 'service_tier="default"'` |
+| fix | `-c 'model="gpt-6.2-sol"' -c 'model_reasoning_effort="medium"' -c 'service_tier="default"'` |
+| escalation | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="default"'` |
+| review | `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="default"'` |
 
 - Use `implementation` for the initial work and `review` for every local Codex review.
   Start implementation and fix prompts with `/goal` and the immutable issue snapshot.

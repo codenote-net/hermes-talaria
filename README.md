@@ -78,8 +78,8 @@ python3 scripts/ht-sync-codex-profiles.py --check
 ```
 
 Each skill carries its own CLI arguments so standalone installs work without the sync script.
-Standard speed overrides a global Fast preference for these calls. The issue loop uses Sol for
-routine fixes and switches to Astra with high reasoning effort for recurring failures.
+These calls explicitly select Codex's `default` service tier rather than inheriting the user's tier setting.
+The issue loop uses Sol for routine fixes and switches to Astra with high reasoning effort for recurring failures.
 
 ## Public subprocessor dependency mapping
 

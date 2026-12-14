@@ -63,7 +63,7 @@ The script invokes these configurations:
   for each of `/review <PR_URL>`, `/security-review <PR_URL>`, and `/code-review <PR_URL>`.
 - Codex: `codex --yolo review` with these arguments and `--base <remote-base>`:
 
-  `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="standard"'`
+  `-c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="high"' -c 'service_tier="default"'`
 
 - Summary: an ephemeral `codex --yolo exec` call with the same Codex model, effort, and tier.
 

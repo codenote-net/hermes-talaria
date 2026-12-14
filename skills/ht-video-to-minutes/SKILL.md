@@ -38,7 +38,7 @@ and do not describe the model as the ambiguous phrase "gpt-6 in Luna mode":
 
 ```bash
 codex --yolo exec \
-  --model gpt-6-luna -c 'model_reasoning_effort="low"' -c 'service_tier="standard"' \
+  --model gpt-6-luna -c 'model_reasoning_effort="low"' -c 'service_tier="default"' \
   --ephemeral --skip-git-repo-check \
   -C "<ABSOLUTE_OUTPUT_DIR>" \
   "Run the video-to-minutes workflow described in <ABSOLUTE_SKILL_MD_PATH>. Process \
@@ -213,7 +213,7 @@ default for normal use; choose a distinct ID only for an intentionally independe
 
    ```bash
    codex --yolo exec \
-     --model gpt-6-luna -c 'model_reasoning_effort="low"' -c 'service_tier="standard"' \
+     --model gpt-6-luna -c 'model_reasoning_effort="low"' -c 'service_tier="default"' \
      --ephemeral --skip-git-repo-check \
      -C "<ABSOLUTE_OUTPUT_DIR>" \
      "Read <ABSOLUTE_TRANSCRIPT_PATH> and <ABSOLUTE_DRAFT_PATH>. Inspect relevant captures in \

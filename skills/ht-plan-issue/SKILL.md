@@ -150,7 +150,7 @@ Apply these settings per process and keep both reviewers read-only:
 
 ```text
 codex exec --ephemeral --sandbox read-only \
-  -c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="medium"' -c 'service_tier="standard"' \
+  -c 'model="gpt-6.3-astra"' -c 'model_reasoning_effort="medium"' -c 'service_tier="default"' \
   '<PROMPT BEGINNING WITH /review>'
 
 claude --permission-mode plan -p \
