@@ -12,12 +12,36 @@ review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
 
 
+class CommandOutputTest(unittest.TestCase):
+    def test_successful_metadata_ignores_stderr(self):
+        for value in ("example/project", json.dumps({"number": 1})):
+            with self.subTest(value=value):
+                command = [sys.executable, "-c", "import sys; print(sys.argv[1]); print('notice', file=sys.stderr)", value]
+                self.assertEqual(review.run(command, 10, Path.cwd(), stdout_only=True), (0, value))
+
+    def test_failed_metadata_keeps_stderr(self):
+        command = [sys.executable, "-c", "import sys; sys.exit('lookup failed')"]
+        self.assertEqual(review.run(command, 10, Path.cwd(), stdout_only=True), (1, "lookup failed"))
+
+    def test_metadata_timeout_keeps_partial_stderr(self):
+        error = review.subprocess.TimeoutExpired(["gh"], 10, stderr=b"retrying")
+        with patch.object(review.subprocess, "run", side_effect=error):
+            code, output = review.run(["gh"], 10, Path.cwd(), stdout_only=True)
+        self.assertEqual(code, 124)
+        self.assertIn("retrying", output)
+
+    def test_reviewer_logs_include_stderr(self):
+        command = [sys.executable, "-c", "import sys; print('review', flush=True); print('notice', file=sys.stderr)"]
+        self.assertEqual(review.run(command, 10, Path.cwd()), (0, "review\nnotice"))
+
+
 class CodexProfileTest(unittest.TestCase):
     def test_review_and_summary_use_the_reported_profile(self):
         url = "https://github.com/example/project/pull/1"
         commands = []
 
-        def run(command, *_):
+        def run(command, *_, stdout_only=False):
+            self.assertEqual(stdout_only, command[:3] in (["gh", "repo", "view"], ["gh", "pr", "view"]))
             if command[:3] == ["gh", "repo", "view"]:
                 return 0, "example/project"
             if command[:3] == ["gh", "pr", "view"]:
