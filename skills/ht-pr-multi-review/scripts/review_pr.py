@@ -23,11 +23,7 @@ CLAUDE_MODEL = "claude-opus-5-5"
 CODEX_MODEL = "gpt-6.3-astra"
 CODEX_EFFORT = "high"
 CODEX_TIER = "default"
-CODEX_FLAGS = [
-    "-c", f'model="{CODEX_MODEL}"',
-    "-c", f'model_reasoning_effort="{CODEX_EFFORT}"',
-    "-c", f'service_tier="{CODEX_TIER}"',
-]
+FAST_SETTINGS = '{"fastMode":true}'
 
 
 def run(command: Sequence[str], timeout: int, cwd: Path, *, stdout_only: bool = False) -> tuple[int, str]:
@@ -52,6 +48,33 @@ def run(command: Sequence[str], timeout: int, cwd: Path, *, stdout_only: bool = 
         return 124, message
     except OSError as exc:
         return 127, f"ERROR: could not start command: {exc}"
+
+
+def select_fast_tier(data: object) -> tuple[str, str]:
+    models = data.get("models") if isinstance(data, dict) else data
+    if not isinstance(models, list):
+        return CODEX_TIER, "invalid model list"
+    for model in models:
+        if not isinstance(model, dict) or model.get("slug") != CODEX_MODEL:
+            continue
+        tiers = model.get("service_tiers")
+        if isinstance(tiers, list):
+            ids = [tier.get("id") for tier in tiers if isinstance(tier, dict)]
+            for tier in ("ultrafast", "priority"):
+                if tier in ids:
+                    return tier, ""
+        return CODEX_TIER, f"no supported fast tier for {CODEX_MODEL}"
+    return CODEX_TIER, f"{CODEX_MODEL} not found"
+
+
+def probe_fast_tier(cwd: Path) -> tuple[str, str]:
+    try:
+        code, output = run(["codex", "debug", "models"], 30, cwd, stdout_only=True)
+        if code:
+            return CODEX_TIER, "model lookup timed out" if code == 124 else f"model lookup failed (exit code {code})"
+        return select_fast_tier(json.loads(output))
+    except (ValueError, RecursionError):
+        return CODEX_TIER, "invalid JSON from model lookup"
 
 
 def require_tools() -> None:
@@ -88,7 +111,8 @@ def fenced_result(code: int, output: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pr_url", help="GitHub PR URL, for example https://github.com/OWNER/REPO/pull/123")
-    parser.add_argument("--output", type=Path, help="Markdown report path (default: ./pr-review-N.md)")
+    parser.add_argument("--fast", action="store_true", help="request Claude fast mode and the fastest supported Codex tier")
+    parser.add_argument("--output", type=Path, help="Markdown report path (default: ./pr-review-N.md or ./pr-review-N-fast.md)")
     parser.add_argument("--timeout", type=int, default=1800, help="timeout in seconds per CLI invocation (default: 1800)")
     args = parser.parse_args()
 
@@ -99,7 +123,8 @@ def main() -> int:
         parser.error("--timeout must be a positive integer")
 
     cwd = Path.cwd().resolve()
-    output_path = (args.output or Path(f"pr-review-{match['number']}.md")).expanduser()
+    suffix = "-fast" if args.fast else ""
+    output_path = (args.output or Path(f"pr-review-{match['number']}{suffix}.md")).expanduser()
     if not output_path.is_absolute():
         output_path = cwd / output_path
 
@@ -128,6 +153,22 @@ def main() -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    tier = CODEX_TIER
+    claude_flags = []
+    profile_note = ""
+    if args.fast:
+        claude_flags = ["--settings", FAST_SETTINGS]
+        tier, reason = probe_fast_tier(top)
+        profile_note = f"- Fast profile requested (runtime not verified): Claude `--settings '{FAST_SETTINGS}'`; Codex options below.\n"
+        if reason:
+            warning = f"Codex fallback to `{tier}`: {reason}"
+            print(f"warning: {warning}", file=sys.stderr)
+            profile_note += f"- {warning}\n"
+    codex_flags = [
+        "-c", f'model="{CODEX_MODEL}"',
+        "-c", f'model_reasoning_effort="{CODEX_EFFORT}"',
+        "-c", f'service_tier="{tier}"',
+    ]
     results: list[tuple[str, int, str]] = []
     restore_error = ""
     try:
@@ -150,13 +191,13 @@ def main() -> int:
             code, text = run(
                 ["claude", "--permission-mode", "auto", "-p", "--model", CLAUDE_MODEL,
                  "--effort", "high",
-                 "--no-session-persistence", f"/{slash_command} {args.pr_url}"],
+                 "--no-session-persistence", *claude_flags, f"/{slash_command} {args.pr_url}"],
                 args.timeout, top,
             )
             results.append((heading, code, text))
 
         codex_command = [
-            "codex", "--yolo", "review", *CODEX_FLAGS,
+            "codex", "--yolo", "review", *codex_flags,
             "--base", base_ref,
         ]
         code, text = run(codex_command, args.timeout, top)
@@ -186,7 +227,7 @@ def main() -> int:
             "say so. Return concise Markdown bullets only; do not modify files."
         )
         summary_code, summary_text = run(
-            ["codex", "--yolo", "exec", *CODEX_FLAGS,
+            ["codex", "--yolo", "exec", *codex_flags,
              "--ephemeral", "--skip-git-repo-check", "-C", str(top), prompt],
             args.timeout, top,
         )
@@ -200,8 +241,9 @@ def main() -> int:
         f"# PR Review: {metadata['title']} (#{metadata['number']})\n\n"
         f"- URL: {metadata['url']}\n"
         f"- Executed: {timestamp}\n"
+        f"{profile_note}"
         f"- Claude Code: `{CLAUDE_MODEL}`, effort `high`, permission mode `auto`, non-interactive `-p`\n"
-        f"- Codex: `{CODEX_MODEL}`, reasoning effort `{CODEX_EFFORT}`, service tier `{CODEX_TIER}`, `--yolo`, base `{metadata['baseRefName']}`\n\n"
+        f"- Codex: `{CODEX_MODEL}`, reasoning effort `{CODEX_EFFORT}`, service tier `{tier}`, `--yolo`, base `{metadata['baseRefName']}`\n\n"
         f"{review_context}\n\n## Summary\n\n{summary.strip()}\n"
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
