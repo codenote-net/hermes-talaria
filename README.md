@@ -81,6 +81,22 @@ Each skill carries its own CLI arguments so standalone installs work without the
 These calls explicitly select Codex's `default` service tier rather than inheriting the user's tier setting.
 The issue loop uses Sol for routine fixes and switches to Astra with high reasoning effort for recurring failures.
 
+## Screenshot-based UX design review
+
+Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
+Supply matching PNGs, a new screen, or a [case manifest](skills/ht-ux-design-review/references/evidence.md).
+
+```text
+/ht-ux-design-review before=before.png after=after.png goal="Find the checkout button on mobile"
+/ht-ux-design-review after=new.png goal="Choose a delivery method"
+/ht-ux-design-review evidence=cases.json
+```
+
+The skill sends approved images and task details to Anthropic and OpenAI through
+their signed-in CLIs. It saves private Markdown and JSON reports locally. It does
+not capture screens, calculate pixel diffs, modify code or post to GitHub.
+Run offline tests with `python3 -B -m unittest discover -s skills/ht-ux-design-review/tests -v`.
+
 ## UX writing and terminology
 
 Use [ht-ux-writing-review](skills/ht-ux-writing-review/SKILL.md) in a local Git checkout.

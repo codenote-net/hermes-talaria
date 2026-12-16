@@ -24,6 +24,7 @@ TARGETS = {
     "ht-issue-loop": ["implementation", "fix", "escalation", "review"],
     "ht-pr-approve": ["review"],
     "ht-pr-multi-review": ["review"],
+    "ht-ux-design-review": ["review"],
     "ht-video-to-minutes": ["minutes"],
 }
 
@@ -58,8 +59,9 @@ def outputs():
         else:
             yield path, FLAGS.sub(render(profiles[0]), source)
 
-        if skill.startswith("ht-pr-"):
-            path = path.parent / "scripts/review_pr.py"
+        if skill.startswith("ht-pr-") or skill == "ht-ux-design-review":
+            runner = "review_design.py" if skill == "ht-ux-design-review" else "review_pr.py"
+            path = path.parent / "scripts" / runner
             model, effort = PROFILES[profiles[0]]
             settings = f'CODEX_MODEL = "{model}"\nCODEX_EFFORT = "{effort}"\nCODEX_TIER = "{TIER}"'
             updated, count = re.subn(r'CODEX_MODEL = .*\nCODEX_EFFORT = .*\nCODEX_TIER = .*', settings, path.read_text())
