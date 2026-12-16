@@ -25,6 +25,19 @@ must be unchanged. Keep caller-level regression assertions. Report two affected 
 out of three checked in this example, not that all boundary defects are eliminated.
 A passing test for the helper alone cannot establish either caller's behavior.
 
+## Decide what belongs in the fix
+
+- If an older characterization asserts that cart rejects 10 while the approved rule
+  requires acceptance, ask whether that observation should be superseded. A passing
+  baseline does not resolve this conflict. Leave the old assertion intact.
+- If cart and import each implement their own exclusive comparison, reproduce both
+  failures twice and trace both comparisons. When both paths are authorized, correct
+  both and require both to pass. No new abstraction is necessary. Preserve preview's
+  different rule. If only cart is authorized, request scope approval before patching.
+- If that scope check stops the run after a new cart test reproduced twice, leave the
+  failing test for the next run. Do not retain a failed setup or a speculative probe as
+  regression evidence. A supplied reproducer is always preserved, even if inconclusive.
+
 ## Handoff and failure boundaries
 
 A `DEFECT_FOUND` report should identify the test path, rule, command, inputs and mismatch.
