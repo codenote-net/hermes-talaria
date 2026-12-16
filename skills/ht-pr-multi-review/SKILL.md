@@ -1,6 +1,6 @@
 ---
 name: ht-pr-multi-review
-description: Review a GitHub pull request with Claude Code CLI `/review`, `/security-review`, and `/code-review` plus Codex CLI review, then aggregate independent results and shared findings into one Markdown report. Use when a user invokes `/ht-pr-multi-review` with a PR URL, requests a multi-model PR review, or wants Claude and Codex review results compared.
+description: Review a GitHub PR with Claude Code and Codex, classify UI changes and optionally review approved PR screenshots. Use for `/ht-pr-multi-review`, multi-model PR reviews, or a design-only follow-up.
 ---
 
 # PR Multi Review
@@ -35,6 +35,26 @@ python3 "$SKILL_DIR/scripts/review_pr.py" \
   --timeout 2400
 ```
 
+## UX design review
+
+Both profiles accept the following options. Forward them to the same installed runner
+once, preserving quoted paths. Check `--help` before using a new option.
+
+- `--design auto` (default) inspects the pinned merge-base-to-head paths, including
+  deletions and both sides of moves. UI or unknown impact without screenshots is
+  `BLOCKED`; recognized non-UI changes are `SKIPPED`. Neither makes image calls.
+- `--design off` preserves the original code-only report and skips design checks.
+- `--design required` overrides path selection. `--design-evidence /absolute/cases.json`
+  implies required, even for non-UI paths, and conflicts with `off`. Expect two extra
+  model calls for valid cases. This is user-attested evidence, **not** auto-capture.
+- `--design-only --design-evidence /absolute/cases.json` resumes without checkout,
+  code calls or synthesis. Both Git tips and their history must already be local.
+  A clean tree is not required in this mode. Its default filename ends in `-design.md`.
+
+Follow [PR screenshot evidence](references/design-review.md) before supplying a manifest.
+Use only user-approved local evidence. Inform the user of the two providers and cost;
+never discover screenshots from PR text, authenticate to a preview or execute a PR build.
+
 ## Execution rules
 
 - Use the runner's default of 1,800 seconds per CLI invocation for each reviewer and
@@ -50,7 +70,7 @@ python3 "$SKILL_DIR/scripts/review_pr.py" \
 
 ## Procedure
 
-1. Follow the `github` skill's PR review preflight: inspect checkout status and the worktree
+1. For full reviews, follow the `github` skill's PR review preflight: inspect checkout status and the worktree
    list, and record the PR head, base and changed-file set. Run only from a clean checkout
    where switching is allowed. If none is suitable, follow `git-worktree-safety`'s clean
    automation procedure: obtain permission first, use a detached temporary worktree, and
@@ -92,6 +112,9 @@ The script invokes these configurations:
 
 ## Output contract
 
-Write the title, URL, UTC execution timestamp, exact model options, four raw-result sections, and
-a final cross-review summary. Preserve reviewer output as returned; do not present the generated
-summary as a replacement for the individual evidence.
+Full runs write the title, URL, UTC execution timestamp, model options, four raw-result sections
+and a code-only cross-review summary. Preserve individual verdicts. Unless disabled, check the
+separate UX Design Review section, including single-reviewer findings. For design-only runs
+verify that section and the current PR tips instead of expecting checkout or code reviews.
+Report `BLOCKED` and `PARTIAL` even on exit 0. In required mode either returns 1 after the
+report is written; coverage, not finding severity, gates success. Usage/preflight errors return 2.

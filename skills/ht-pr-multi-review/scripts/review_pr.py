@@ -14,6 +14,8 @@ import sys
 import tempfile
 from typing import Sequence
 
+import pr_design
+
 
 PR_RE = re.compile(
     r"^https://github\.com/(?P<owner>[A-Za-z0-9_.-]+)/(?P<repo>[A-Za-z0-9_.-]+)/pull/(?P<number>[1-9][0-9]*)/?(?:[?#].*)?$"
@@ -26,7 +28,8 @@ CODEX_TIER = "default"
 FAST_SETTINGS = '{"fastMode":true}'
 
 
-def run(command: Sequence[str], timeout: int, cwd: Path, *, stdout_only: bool = False) -> tuple[int, str]:
+def run(command: Sequence[str], timeout: int, cwd: Path, *, stdout_only: bool = False,
+        report_codes: Sequence[int] = (0,)) -> tuple[int, str]:
     try:
         completed = subprocess.run(
             list(command), cwd=cwd, text=True, stdout=subprocess.PIPE,
@@ -34,7 +37,7 @@ def run(command: Sequence[str], timeout: int, cwd: Path, *, stdout_only: bool = 
             timeout=timeout, check=False,
         )
         output = completed.stdout.strip()
-        if stdout_only and completed.returncode and completed.stderr:
+        if stdout_only and completed.returncode not in report_codes and completed.stderr:
             output = f"{output}\n{completed.stderr.strip()}".strip()
         return completed.returncode, output or "(command produced no output)"
     except subprocess.TimeoutExpired as exc:
@@ -108,10 +111,27 @@ def fenced_result(code: int, output: str) -> str:
     return f"> Reviewer failed (exit code {code}). Other reviews continued.\n\n{output}"
 
 
+def write_report(path: Path, text: str, *, private: bool) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if private:
+        with tempfile.NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, delete=False) as tmp:
+            tmp.write(text)
+        Path(tmp.name).replace(path)
+    else:
+        path.write_text(text, encoding='utf-8')
+    print(f"Report written to {path}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pr_url", help="GitHub PR URL, for example https://github.com/OWNER/REPO/pull/123")
     parser.add_argument("--fast", action="store_true", help="request Claude fast mode and the fastest supported Codex tier")
+    parser.add_argument("--design", choices=("auto", "off", "required"), default="auto",
+                        help="classify UI changes (default), disable, or require screenshot coverage")
+    parser.add_argument("--design-evidence", type=Path,
+                        help="approved PR-bound manifest outside the checkout; implies required")
+    parser.add_argument("--design-only", action="store_true",
+                        help="review supplied PR evidence without checkout, code reviews or synthesis")
     parser.add_argument("--output", type=Path, help="Markdown report path (default: ./pr-review-N.md or ./pr-review-N-fast.md)")
     parser.add_argument("--timeout", type=int, default=1800, help="timeout in seconds per CLI invocation (default: 1800)")
     args = parser.parse_args()
@@ -121,19 +141,33 @@ def main() -> int:
         parser.error("PR_URL must match https://github.com/OWNER/REPO/pull/NUMBER")
     if args.timeout < 1:
         parser.error("--timeout must be a positive integer")
+    if args.design_only and not args.design_evidence:
+        parser.error("--design-only requires --design-evidence")
+    if args.design_evidence:
+        if args.design == "off":
+            parser.error("--design-evidence conflicts with --design off")
+        args.design = "required"
+        args.design_evidence = args.design_evidence.expanduser().absolute()
 
     cwd = Path.cwd().resolve()
     suffix = "-fast" if args.fast else ""
+    if args.design_only:
+        suffix += "-design"
     output_path = (args.output or Path(f"pr-review-{match['number']}{suffix}.md")).expanduser()
     if not output_path.is_absolute():
         output_path = cwd / output_path
+    if args.design_evidence and (output_path.resolve() == args.design_evidence.resolve()
+                                 or (output_path.exists() and args.design_evidence.exists()
+                                     and output_path.samefile(args.design_evidence))
+                                 or output_path.suffix.lower() == '.png'):
+        parser.error("choose a report path distinct from the manifest and PNGs")
 
     try:
         require_tools()
         require_auth(cwd)
         top = Path(git_output(["rev-parse", "--show-toplevel"], cwd)).resolve()
         status = git_output(["status", "--porcelain", "--untracked-files=all"], top)
-        if status != "(command produced no output)":
+        if not args.design_only and status != "(command produced no output)":
             raise RuntimeError("working tree is not clean; commit, stash, or remove changes before PR checkout")
 
         repo_code, repo_name = run(["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], 60, top, stdout_only=True)
@@ -141,12 +175,16 @@ def main() -> int:
         if repo_code or repo_name.lower() != expected.lower():
             raise RuntimeError(f"current repository is `{repo_name}`; run this skill from `{expected}`")
 
-        meta_code, meta_text = run(
-            ["gh", "pr", "view", args.pr_url, "--json", "number,title,url,baseRefName"], 60, top, stdout_only=True
-        )
+        fields = "number,title,url,baseRefName"
+        if args.design != "off":
+            fields += ",baseRefOid,headRefOid"
+        meta_code, meta_text = run(["gh", "pr", "view", args.pr_url, "--json", fields], 60, top, stdout_only=True)
         if meta_code:
             raise RuntimeError(f"could not read PR metadata:\n{meta_text}")
         metadata = json.loads(meta_text)
+        if not isinstance(metadata, dict) or str(metadata.get("number")) != match['number'] or (
+                str(metadata.get("url")).lower() != f"https://github.com/{expected}/pull/{match['number']}".lower()):
+            raise RuntimeError("unexpected PR identity")
         original_branch_code, original_branch = run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], 30, top)
         original_target = original_branch if original_branch_code == 0 else git_output(["rev-parse", "HEAD"], top)
     except (RuntimeError, json.JSONDecodeError) as exc:
@@ -171,6 +209,16 @@ def main() -> int:
     ]
     results: list[tuple[str, int, str]] = []
     restore_error = ""
+    inspection = None
+    design_error = ""
+    if args.design_only:
+        try:
+            inspection = pr_design.inspect_diff(run, top, metadata, checkout=False)
+        except (ValueError, OSError) as exc:
+            design_error = str(exc)
+        section, exit_code = pr_design.section(run, top, inspection, design_error, args, tier)
+        write_report(output_path, f"# Design only: {metadata['url']}\n\n{profile_note}{section}", private=True)
+        return exit_code
     try:
         checkout_code, checkout_text = run(["gh", "pr", "checkout", args.pr_url, "--detach"], 300, top)
         if checkout_code:
@@ -182,6 +230,12 @@ def main() -> int:
         if fetch_code:
             base_ref = base
             print(f"warning: could not refresh origin/{base}; using local `{base}`: {fetch_text}", file=sys.stderr)
+
+        if args.design != "off":
+            try:
+                inspection = pr_design.inspect_diff(run, top, metadata, checkout=True)
+            except (ValueError, OSError) as exc:
+                design_error = str(exc)
 
         for slash_command, heading in (
             ("review", "Claude Code `/review` results"),
@@ -236,6 +290,9 @@ def main() -> int:
         else:
             summary += f"\n\n> Summary invocation failed (exit code {summary_code}): {summary_text}"
 
+    if restore_error:
+        design_error = "checkout restoration failed"
+    section, exit_code = pr_design.section(run, top, inspection, design_error, args, tier)
     timestamp = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat()
     report = (
         f"# PR Review: {metadata['title']} (#{metadata['number']})\n\n"
@@ -245,16 +302,16 @@ def main() -> int:
         f"- Claude Code: `{CLAUDE_MODEL}`, effort `high`, permission mode `auto`, non-interactive `-p`\n"
         f"- Codex: `{CODEX_MODEL}`, reasoning effort `{CODEX_EFFORT}`, service tier `{tier}`, `--yolo`, base `{metadata['baseRefName']}`\n\n"
         f"{review_context}\n\n## Summary\n\n{summary.strip()}\n"
+        f"{section}"
     )
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(report, encoding="utf-8")
+    write_report(output_path, report, private=args.design_evidence is not None)
     if restore_error:
         print(restore_error, file=sys.stderr)
     failed = [heading for heading, code, _ in results if code]
-    print(f"Report written to {output_path}")
+
     if failed:
         print(f"Failed sections: {', '.join(failed)}", file=sys.stderr)
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

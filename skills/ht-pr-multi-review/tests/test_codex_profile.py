@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/review_pr.py"
+sys.path.insert(0, str(SCRIPT.parent))
 spec = importlib.util.spec_from_file_location("multi_review", SCRIPT)
 review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(review)
@@ -79,7 +80,7 @@ class CodexProfileTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory, \
              patch.object(Path, "cwd", return_value=Path(directory)), \
-             patch.object(sys, "argv", ["review_pr.py", self.url, *args]), \
+             patch.object(sys, "argv", ["review_pr.py", self.url, "--design", "off", *args]), \
              patch.object(sys, "stderr", StringIO()) as stderr, patch.object(sys, "stdout", StringIO()), \
              patch.object(review, "require_tools"), patch.object(review, "require_auth"), \
              patch.object(review, "git_output", side_effect=[directory, "(command produced no output)"]), \

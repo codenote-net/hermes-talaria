@@ -160,10 +160,13 @@ def save(out: Path, bundle: dict, reviews: dict) -> str:
     verdict = 'none observed' if coverage == 'COMPLETE' else 'undetermined'
     if findings:
         verdict = 'findings'
-    summary = dict(coverage=coverage, verdict=verdict, scope=_SCOPE,
+    scope = _SCOPE
+    if 'pr' in bundle:
+        scope += ' Screenshot PR revisions are user-attested (before: merge base; after: head).'
+    summary = dict(coverage=coverage, verdict=verdict, scope=scope,
                    case_coverage=case_coverage, bundle=bundle, reviews=reviews)
     lines = ['# UX design review', '', f'Coverage: **{coverage}** · Verdict: **{verdict}**',
-             '', 'Goal: ' + _md(bundle['goal']), '', _SCOPE, '', '## Reviewers', '', *results,
+             '', 'Goal: ' + _md(bundle['goal']), '', scope, '', '## Reviewers', '', *results,
              '', '## Case coverage', *cases]
     sections = {'suggestion': 'Suggestions', 'uncertain': 'Uncertainties'}
     for title in ('Findings', *sections.values()):
