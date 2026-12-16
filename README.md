@@ -81,6 +81,23 @@ Each skill carries its own CLI arguments so standalone installs work without the
 These calls explicitly select Codex's `default` service tier rather than inheriting the user's tier setting.
 The issue loop uses Sol for routine fixes and switches to Astra with high reasoning effort for recurring failures.
 
+## Characterization testing
+
+Use [ht-behavior-characterize](skills/ht-behavior-characterize/SKILL.md) before changing
+legacy code. It selects one gap or follows a file, symbol or plain-language request.
+
+```text
+/ht-behavior-characterize
+/ht-behavior-characterize src/services/invoice.ts
+/ht-behavior-characterize characterize invoice rounding
+/ht-behavior-characterize audit only
+```
+
+By default it adds a focused test using the project's existing runner, without changing
+production code. It distinguishes observations from requirements, skips duplicate coverage
+and flags suspected bugs instead of locking them into tests. Use `audit only` for a static
+assessment without running project code or editing files.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
