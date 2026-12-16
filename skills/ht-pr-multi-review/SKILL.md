@@ -11,6 +11,9 @@ checkout, and writes one report even when individual reviewers fail.
 
 ## Usage
 
+For explicitly requested faster inference, use `/ht-pr-multi-review-fast` instead.
+It runs this same script with `--fast` and may consume additional usage credits.
+
 Resolve `SKILL_DIR` to the directory containing this file. The normal command uses the
 runner's default timeout and writes `./pr-review-123.md`:
 
