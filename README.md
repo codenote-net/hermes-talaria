@@ -98,6 +98,23 @@ production code. It distinguishes observations from requirements, skips duplicat
 and flags suspected bugs instead of locking them into tests. Use `audit only` for a static
 assessment without running project code or editing files.
 
+## Specification-based test expansion
+
+Use [ht-tests-expand](skills/ht-tests-expand/SKILL.md) to check what **should** happen
+according to a documented rule, rather than recording current behavior. It selects one
+gap or follows a file, symbol or scenario. No prior characterization run is required.
+
+```text
+/ht-tests-expand
+/ht-tests-expand src/services/invoice.ts
+/ht-tests-expand check cancellation after shipment
+/ht-tests-expand audit only
+```
+
+`audit only` proposes cases without running project code or editing files. Otherwise the
+skill uses the existing runner and changes tests only. It asks about unclear requirements
+and leaves a confirmed failing reproducer uncommitted (`DEFECT_FOUND`) for a separate fix.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
