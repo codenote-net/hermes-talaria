@@ -115,6 +115,22 @@ gap or follows a file, symbol or scenario. No prior characterization run is requ
 skill uses the existing runner and changes tests only. It asks about unclear requirements
 and leaves a confirmed failing reproducer uncommitted (`DEFECT_FOUND`) for a separate fix.
 
+## Root cause remediation
+
+Use [ht-defects-remediate](skills/ht-defects-remediate/SKILL.md) to fix one reproducible
+contract violation. Supply a symptom, a failing test or the uncommitted regression test
+from `ht-tests-expand`. No prior skill run is required.
+
+```text
+/ht-defects-remediate audit only: investigate why the cart rejects 10 items
+/ht-defects-remediate fix the failing upper-bound case in tests/cart.test.ts
+```
+
+`audit only` inspects without executing project code or editing files. Otherwise this
+skill can edit **production code and tests locally** after verifying the failure and
+its cause. It checks related callers and unaffected controls, preserves the supplied
+reproducer and leaves the patch uncommitted. It does not publish or deploy changes.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
