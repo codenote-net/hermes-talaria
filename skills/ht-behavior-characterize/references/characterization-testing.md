@@ -56,4 +56,24 @@ old and expanded suites against that same variant. Never ship the variant.
   unrelated failure proves nothing. Explain the limitation. This optional check alone
   does not prevent `ADDED` when all required checks pass.
 
-Further reading: Michael Feathers, [Working Effectively with Legacy Code](https://www.informit.com/store/working-effectively-with-legacy-code-9780131177055), especially the seam model.
+## Engineering foundations
+
+- **What to record.** Michael Feathers' [Characterization Testing](https://michaelfeathers.silvrback.com/characterization-testing)
+  distinguishes discovering behavior from proving correctness. Observing that the form
+  accepts 10 gives a regression test a concrete expectation, not a reason to set the limit at 10.
+- **Where to isolate dependencies.** Feathers' [*Working Effectively with Legacy Code*, ch. 4](https://www.informit.com/store/working-effectively-with-legacy-code-9780131177055)
+  introduces the seam model. As Martin Fowler explains in [Legacy Seam](https://martinfowler.com/bliki/LegacySeam.html),
+  a seam lets a test change behavior without editing the code at that point. For example,
+  supply a fake ledger through an existing constructor rather than changing cancellation logic.
+- **What should survive a refactor.** Fowler's [Refactoring](https://refactoring.com/)
+  describes small changes that preserve external behavior. A test of cancellation should
+  still pass if a developer extracts a helper without changing the result.
+- **Where to assert.** Erik Kuefler's [*Software Engineering at Google*, ch. 12](https://abseil.io/resources/swe-book/html/ch12.html)
+  recommends testing behaviors through public APIs. Check the cancelled status and ledger
+  effect together when they describe one outcome, not the sequence of private calls.
+
+**Agent-specific limits.** This skill protects one effect per run and changes tests only.
+If safe isolation requires a new production seam, propose it separately (`BLOCKED`).
+The four evidence labels are local policy: `Specified` and `Observed` distinguish an
+approved rule from a repeatable observation. `Disputed` and `Unknown` require a human
+decision (`NEEDS_HUMAN`) rather than a test that could preserve a bug.
