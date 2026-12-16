@@ -15,6 +15,9 @@ MAX_TOTAL = 12 * 1024 * 1024
 MAX_IMAGES = 8
 CONTEXT = ('route', 'state', 'viewport', 'theme', 'locale', 'scale')
 CASE_KEYS = {'id', *CONTEXT, 'before', 'after', 'new', 'action', 'result'}
+PR_OIDS = ('base_oid', 'head_oid', 'merge_base_oid')
+PR_URL = re.compile(r'https://github\.com/[A-Za-z0-9](?:[A-Za-z0-9_-]*[A-Za-z0-9])?/'
+                    r'(?!\.{1,2}/)[A-Za-z0-9_.-]+/pull/[1-9][0-9]*')
 
 
 def _plain(value, field, limit=512):
@@ -60,16 +63,26 @@ def _read(path: Path, limit: int, root: Path | None = None) -> bytes:
         return data
 
 
-def _manifest(path: Path):
+def _manifest(path: Path, pr_scope: str | None):
     try:
         data = _read(path, 64 * 1024).decode('utf-8')
         obj = json.loads(data, object_pairs_hook=_unique_object)
     except (OSError, ValueError, RecursionError):
         raise ValueError('expected a regular UTF-8 JSON manifest up to 64 KiB with unique keys') from None
-    if (not isinstance(obj, dict) or set(obj) != {'version', 'goal', 'cases'}
+    if (not isinstance(obj, dict) or obj.keys() - {'pr'} != {'version', 'goal', 'cases'}
             or type(obj['version']) is not int or obj['version'] != 1
             or not isinstance(obj['cases'], list) or not obj['cases']):
         raise ValueError('expected version 1, goal and a nonempty cases list')
+    if 'pr' in obj:
+        pr = obj['pr']
+        if (not isinstance(pr, dict) or pr.keys() != {'url', *PR_OIDS}
+                or not all(isinstance(v, str) for v in pr.values()) or not PR_URL.fullmatch(pr['url'])
+                or not all(re.fullmatch('[0-9a-f]{40}', pr[k]) for k in PR_OIDS)):
+            raise ValueError('expected a canonical GitHub PR URL and three full lowercase commit IDs')
+    # Compare the entire validated, string-only object from this same manifest read.
+    if pr_scope is not None and (
+            'pr' not in obj or json.loads(pr_scope, object_pairs_hook=_unique_object) != obj['pr']):
+        raise ValueError('manifest pr must match --pr-scope exactly')
     seen = set()
     count = 0
     for case in obj['cases']:
@@ -96,7 +109,7 @@ def _manifest(path: Path):
         count += 1 if new else 2
     if count > MAX_IMAGES:
         raise ValueError('at most 8 images per bundle')
-    return obj['goal'], obj['cases']
+    return obj['goal'], obj['cases'], obj.get('pr')
 
 
 def _dimensions(data: bytes) -> tuple[int, int]:
@@ -142,18 +155,23 @@ def _dimensions(data: bytes) -> tuple[int, int]:
 
 
 def stage(out: Path, *, before: Path | None, after: Path | None, goal: str | None,
-          evidence: Path | None) -> dict:
+          evidence: Path | None, pr_scope: str | None = None) -> dict:
     """Stage in an existing fresh private directory. Never return input filenames."""
+    pr = None
     if evidence is not None:
         if any(arg is not None for arg in (before, after, goal)):
             raise ValueError('manifest and direct inputs are mutually exclusive')
-        goal, cases = _manifest(evidence)
+        goal, cases, pr = _manifest(evidence, pr_scope)
     else:
+        if pr_scope is not None:
+            raise ValueError('--pr-scope requires --evidence')
         if after is None:
             raise ValueError('direct evidence requires an after image')
         cases = [dict.fromkeys(CONTEXT, 'unknown') | dict(id='direct', new=before is None,
                                                          before=before, after=after)]
     result = {'goal': _plain(goal, 'goal', 2048), 'cases': [], 'gaps': []}
+    if pr is not None:
+        result['pr'] = pr
     copies = {}
     total = 0
     for case in cases:

@@ -50,8 +50,25 @@ Choose one input mode. Use only local screenshots you have permission to share. 
 - Supply static, non-interlaced PNGs. Basic checks cover signature, header, chunk integrity, compressed scanlines and dimensions, not the meaning of the image. Each side must be 1–8,192 pixels per axis and at most 16,777,216 pixels total. A pair must have matching dimensions.
 - Maximum 8 requested images (a pair counts as two), 4 MiB per PNG and 12 MiB of accepted PNGs combined. Repeated images count separately. Split larger bundles into smaller reviews.
 
+## PR integration
+
+The parent PR review passes `--evidence /absolute/cases.json --pr-scope '<JSON>' --timeout N`.
+Add one top-level `pr` object to version 1. It must match that JSON exactly: `url`
+(`https://github.com/OWNER/REPO/pull/N`, no suffix), `base_oid`, `head_oid` and
+`merge_base_oid` (each a full 40-character lowercase hex SHA-1). The user attests
+that every `before` shows the **merge base**, not necessarily the base tip, and every
+`after` shows the head. A missing or mismatched identity stops PR review before
+image staging or model calls. Standalone manifests may omit `pr`. When present it
+is recorded in `review.json` as `bundle.pr`; the runner never checks GitHub or Git.
+
+Only with `--pr-scope`, `--fast-tier default|priority|ultrafast` requests Claude fast
+mode and the specified Codex tier, including `default` for fallback. Without this
+flag both reviewers use their normal profiles. No tier probe or retry runs here.
+PR progress goes to stderr. Stdout contains only `{"report":"/absolute/path/to/review.json"}`
+on exit 0 (`COMPLETE`) or 1 (`PARTIAL` or `BLOCKED`), and nothing on exit 2 (input or storage error).
+
 ## Staging result
 
-`stage(out, *, before, after, goal, evidence)` takes `Path` objects for files and the existing fresh private output directory, and `None` for unused inputs. The caller creates `out` outside the checkout. Invalid modes, malformed manifests, ambiguous IDs, invalid metadata and bundle-wide limit violations raise `ValueError` before staging. Missing, unsafe, oversized or invalid images and dimension mismatches produce a gap for the whole case; neither side is copied. Other cases can still proceed. An empty `cases` result means there is nothing to review.
+`stage(out, *, before, after, goal, evidence, pr_scope=None)` takes `Path` objects for files and the existing fresh private output directory, JSON text for the optional PR scope, and `None` for unused inputs. The caller creates `out` outside the checkout. Invalid modes, malformed manifests, ambiguous IDs, invalid metadata and bundle-wide limit violations raise `ValueError` before staging. Missing, unsafe, oversized or invalid images and dimension mismatches produce a gap for the whole case; neither side is copied. Other cases can still proceed. An empty `cases` result means there is nothing to review.
 
 The JSON-ready result has `goal`, `cases` and `gaps` (a list of strings). Each accepted case retains flat context, `id`, `new` and any `action` or `result`. `images` replaces the input paths in before/after order. Each image has a neutral basename `name` (`01.png`, `02.png`, …), `side`, lowercase hex `sha256`, `width` and `height`. Copies sit directly in `out`. Hashes identify the supplied bytes; they are not a design verdict.

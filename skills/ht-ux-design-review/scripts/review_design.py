@@ -31,7 +31,7 @@ LENSES = {
 }
 
 
-def request(name: str, bundle: dict, out: Path) -> tuple[list[str], str]:
+def request(name: str, bundle: dict, out: Path, fast_tier: str | None = None) -> tuple[list[str], str]:
     """Bind attachment order to neutral names, never original paths or another verdict."""
     files = [img['name'] for case in bundle['cases'] for img in case['images']]
     context = {'goal': bundle['goal'], 'cases': bundle['cases']}
@@ -57,13 +57,15 @@ def request(name: str, bundle: dict, out: Path) -> tuple[list[str], str]:
             '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose',
             '--model', CLAUDE_MODEL, '--effort', 'high',
         ]
+        if fast_tier is not None:
+            command.extend(['--settings', '{"fastMode":true}'])
         return command, json.dumps(message) + '\n'
 
     command = [
         'codex', 'exec', '--ephemeral', '--ignore-user-config', '--sandbox', 'read-only',
         '--skip-git-repo-check', '-c', 'model_provider="openai"', '-c', 'web_search="disabled"',
         '-c', f'model="{CODEX_MODEL}"', '-c', f'model_reasoning_effort="{CODEX_EFFORT}"',
-        '-c', f'service_tier="{CODEX_TIER}"',
+        '-c', f'service_tier="{fast_tier or CODEX_TIER}"',
     ]
     for feature in ('plugins', 'hooks', 'apps', 'shell_tool', 'unified_exec', 'browser_use',
                     'in_app_browser', 'computer_use'):
@@ -86,7 +88,7 @@ def claude_result(stream: str) -> str:
     return results[0]['result']
 
 
-def review(name: str, bundle: dict, out: Path, timeout: int) -> dict:
+def review(name: str, bundle: dict, out: Path, timeout: int, fast_tier: str | None = None) -> dict:
     model, source, _ = LENSES[name]
     result = {'model': model, 'reference': source, 'mode': 'image prompt', 'error': '',
               'data': None, 'exit_code': None}
@@ -94,7 +96,7 @@ def review(name: str, bundle: dict, out: Path, timeout: int) -> dict:
     env = {k: os.environ[k] for k in ('HOME', 'PATH', 'USER', 'LANG', 'TMPDIR', 'LC_ALL') if k in os.environ}
     stdout = stderr = ''
     try:
-        command, payload = request(name, bundle, out)
+        command, payload = request(name, bundle, out, fast_tier)
         response = subprocess.run(command, cwd=out, env=env, input=payload, capture_output=True,
                                   encoding='utf-8', timeout=timeout, check=False)
         stdout, stderr = response.stdout, response.stderr
@@ -119,8 +121,16 @@ def main(argv=None) -> int:
     parser.add_argument('--after', type=Path, help='current PNG (alone for a new screen)')
     parser.add_argument('--goal', help='user task and intended change for direct input')
     parser.add_argument('--evidence', type=Path, help='version 1 local case manifest instead of direct input')
+    parser.add_argument('--pr-scope', metavar='JSON', help='require matching manifest pr and emit a JSON report pointer')
+    parser.add_argument('--fast-tier', choices=('default', 'priority', 'ultrafast'),
+                        help='request Claude fast mode and this Codex tier (PR integration only)')
     parser.add_argument('--timeout', type=int, default=1800, help='seconds per reviewer (default: 1800)')
     args = parser.parse_args(argv)
+    pr_mode = args.pr_scope is not None
+    if pr_mode and args.evidence is None:
+        parser.error('--pr-scope requires --evidence')
+    if args.fast_tier is not None and not pr_mode:
+        parser.error('--fast-tier requires --pr-scope')
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
     if args.evidence is not None:
@@ -129,22 +139,28 @@ def main(argv=None) -> int:
     elif not args.after or not (args.goal or '').strip():
         parser.error('provide --after and --goal, or --evidence')
 
+    progress = sys.stderr if pr_mode else sys.stdout
     root = Path.home() / '.local/share/hermes-talaria/ux-design-review'
     try:
         root.mkdir(mode=0o700, parents=True, exist_ok=True)
         out = Path(tempfile.mkdtemp(dir=root))
-        print(f'Private evidence: {out}', flush=True)
-        bundle = stage(out, before=args.before, after=args.after, goal=args.goal, evidence=args.evidence)
+        print(f'Private evidence: {out}', file=progress, flush=True)
+        bundle = stage(out, before=args.before, after=args.after, goal=args.goal,
+                       evidence=args.evidence, pr_scope=args.pr_scope)
         reviews = {}
         if bundle['cases']:
-            print('Sending approved images and case details to Anthropic and OpenAI (two model calls).', flush=True)
+            print('Sending approved images and case details to Anthropic and OpenAI (two model calls).',
+                  file=progress, flush=True)
             for name in LENSES:
-                reviews[name] = review(name, bundle, out, args.timeout)
+                reviews[name] = review(name, bundle, out, args.timeout, args.fast_tier)
         coverage = save(out, bundle, reviews)
     except (OSError, ValueError, RecursionError) as exc:
-        print(f'BLOCKED: {exc}', file=sys.stderr)
+        print('BLOCKED: invalid PR evidence or storage failure' if pr_mode else f'BLOCKED: {exc}', file=sys.stderr)
         return 2
-    print(f"{coverage}: {out / 'review.md'}")
+    if pr_mode:
+        print(json.dumps({'report': str(out.absolute() / 'review.json')}))
+    else:
+        print(f"{coverage}: {out / 'review.md'}")
     return 0 if coverage == 'COMPLETE' else 1
 
 

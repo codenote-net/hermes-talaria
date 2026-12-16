@@ -97,6 +97,20 @@ their signed-in CLIs. It saves private Markdown and JSON reports locally. It doe
 not capture screens, calculate pixel diffs, modify code or post to GitHub.
 Run offline tests with `python3 -B -m unittest discover -s skills/ht-ux-design-review/tests -v`.
 
+### PR integration
+
+[PR multi-review](skills/ht-pr-multi-review/SKILL.md) and its
+[fast profile](skills/ht-pr-multi-review-fast/SKILL.md) classify the pinned diff by default.
+UI or uncertain changes without screenshots are reported as `BLOCKED`, not clean.
+Only an explicit [PR-bound manifest](skills/ht-pr-multi-review/references/design-review.md)
+enables the two extra image reviews. Their findings stay separate from the code consensus.
+
+```text
+/ht-pr-multi-review <PR_URL> --design-evidence /absolute/cases.json
+/ht-pr-multi-review-fast <PR_URL> --design-only --design-evidence /absolute/cases.json
+/ht-pr-multi-review <PR_URL> --design off
+```
+
 ## UX writing and terminology
 
 Use [ht-ux-writing-review](skills/ht-ux-writing-review/SKILL.md) in a local Git checkout.
