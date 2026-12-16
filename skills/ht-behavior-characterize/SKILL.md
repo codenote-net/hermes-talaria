@@ -13,6 +13,10 @@ metadata:
 Protect one observable effect against accidental change. **What the system does is not
 necessarily what it should do.** Do not fix bugs, refactor or change production code.
 
+This skill adapts Michael Feathers' characterization testing and seam model. See the
+[engineering foundations](references/characterization-testing.md#engineering-foundations)
+for the rationale and agent-specific limits. No online lookup is required.
+
 Accept a file, symbol or natural-language description in the current checkout. With no
 scope, select one gap. A direct invocation allows test-only changes unless the user
 requests `audit only` or otherwise restricts edits. In audit mode inspect source and
