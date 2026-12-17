@@ -32,6 +32,12 @@ Dependencies may come from outside HEAD. Verify provenance, versions against pro
 pins and actual resolution before running. For example, stage a private read-only copy
 of an already installed `node_modules` with self-contained links, or use a trusted
 read-only Python environment outside the checkout with writes redirected to scratch.
+Redirect JS runner caches to fresh scratch via supported runtime options. If a runner
+requires `node_modules/.vite` or `.cache`, provision only its verified cache directory
+as an empty writable directory inside the private copy before locking down package
+files. Never follow cache links or make installed packages writable. If cache writes
+cannot be isolated, stop `BLOCKED`.
+
 Do not blindly relocate `.venv`; check interpreter paths, editable imports, launchers
 and links for references back to the checkout. If inputs are missing, excluded or
 unsafe, or require installation, downloads or changes to configuration, stop `BLOCKED`.
@@ -53,19 +59,42 @@ the type-only example to pass and its unguarded counterpart to fail. For an all-
 rule both must fail. Respect explicitly narrower syntax-only rules and report exclusions;
 do not claim general module coverage for them.
 
+Check dynamic imports such as `importlib.import_module` and `__import__`, including
+aliases. If the policy excludes them, report that limit explicitly. If included,
+require a resolver and exercise allowed and forbidden dynamic targets without running
+application code. Unresolved in-scope targets (including computed names) or missing
+controls mean `BLOCKED`; unclear policy requires `NEEDS_HUMAN` outside audit.
+
 ## Compare identities, not totals
 
-For a direct rule use a set of `(rule, canonical source, canonical target, edge kind)`
-at the approved granularity. Include member identity if the rule distinguishes members.
+For direct dependencies use `(rule, canonical source, canonical target)`. For a
+reachability ban use `(rule, protected source, forbidden destination)` and report a
+witness path separately. A second route between the same endpoints is not new debt
+under a pair-based rule. If approval covers only a particular route, include its
+ordered canonical path; never expand that exception to all routes. Resolve unclear
+approval granularity with the owner (`NEEDS_HUMAN` outside audit).
+
+Include edge kind or member only when distinguished by the policy. For example,
+moving an import behind `TYPE_CHECKING` preserves identity under an all-import
+rule that treats both forms alike. Filter out excluded edges before comparison.
 Resolve aliases and normalize separators without merging case-distinct modules. Line
 numbers, whitespace, diagnostics and traversal order are not identities. For a cycle
 policy based on participating edges, identify directed edges inside cyclic components,
 including prohibited self-loops. Do not reduce a component to its size or node count.
-If the required identity cannot be measured reliably, stop.
+If the required identity cannot be measured reliably, stop `BLOCKED`.
 
 The default allowed set is empty. For legacy debt require an exact, reviewed list of
 exceptions bound to the rule and scope. A permanent permitted dependency belongs in the
 rule, not the temporary debt list. Never bless the discovered graph automatically.
+
+Accept explicit owner approval in the invocation or an accepted project decision
+listing the exact identities or pinning an exact reviewed inventory (for example,
+an ArchUnit freeze store at a named commit with matching content). A generated or
+tracked store alone is not approval. Cite the evidence; never infer consent from
+an automatic freeze. For debt without approval, return `NEEDS_HUMAN` outside audit and supply the
+rule, scope and identities for the owner to approve on the next invocation. Rebuild
+the inventory on retry and compare it to the approved set; stop for any new or
+stale entries. Approval never authorizes rewriting the store or bypassing a guard.
 
 - `current − approved` is new debt. Fail and list the new identities, even if the total fell.
 - `approved − current` is stale debt. Flag it for removal in the same change that fixes
@@ -100,7 +129,9 @@ and compile without executing application side effects.
 
 The last three controls apply only to debt. Simulate pruning only in a disposable test
 fixture, never in an existing exception store. For a cycle, use a harmless one-way edge
-and then a return edge which closes the loop.
+and then a return edge which closes the loop. For arbitrary-length cycle bans also
+require `A → B → C` to pass, then add only `C → A` and require rejection of that
+cycle with no reciprocal pair. A two-node check alone cannot prove this protection.
 
 For reachability rules, require a resolved path `orders → shared → storage` with
 **no direct** `orders → storage` edge. Verify both hops and require rejection naming

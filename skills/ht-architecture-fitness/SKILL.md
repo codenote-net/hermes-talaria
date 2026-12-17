@@ -53,7 +53,8 @@ not authorization to expand scope.
   side effects. Exclude environment files, credentials, customer data, network,
   live services and links or launchers back to the checkout. Confine outputs to
   scratch; prevent snapshot and exception updates.
-- If a guard can update its store, check for stale or unapproved entries first and
+- Match legacy exceptions to the guide's approval evidence, including on a retry.
+  If a guard can update its store, check for stale or unapproved entries first and
   refer them to the owner (`NEEDS_HUMAN`). If updates cannot be disabled, stop `BLOCKED`.
 - Run the existing routine suite unfiltered with updates disabled. Require passing
   tests, no required skips and a nonempty, resolved scope. Verify source and target
@@ -70,22 +71,22 @@ not authorization to expand scope.
 
 ## Prove detection
 
-1. Verify existing protection first. Only if the old routine suite passes a valid
-   forbidden example, add the smallest complementary test in scratch following
-   local conventions.
-   Use the project's existing analyzer or a language-aware standard library for a narrow,
-   explicit rule. Never substitute text matching for dependency resolution.
-2. Run the clean guard twice from fresh state. Confirm the normal project command actually
-   discovers and executes it. Require matching inventories, nonempty scope and passing
-   assertions, not just a zero exit. A focused invocation alone is insufficient.
-3. For both existing and new guards run the guide's scope, allowed and forbidden controls through
-   the actual check in disposable copies. Compare old and proposed checks on the same
-   forbidden witness. Only an assertion about the intended new violation counts; setup,
-   compilation or import failures do not. Require the debt controls when applicable.
-4. Return `NO_CHANGE` only for verified equivalent routine protection. If the previous
-   suite rejects every forbidden example but passes an empty scope or fails another
-   required control, return `BLOCKED` with the gap; do not duplicate or edit its guard.
-   Missing evidence or inconclusive controls also mean `BLOCKED`.
+1. **Before writing any test**, run the original routine suite on disposable copies
+   with the guide's allowed, forbidden and empty-scope inputs, including applicable
+   language, graph and debt controls. Record each result. Only an assertion naming
+   the intended violation proves detection. Setup, compilation or import failures,
+   inconclusive evidence and rejected allowed inputs mean `BLOCKED`.
+2. If every forbidden example is detected, do not write a test. Require all other
+   controls (including explicit rejection of empty scope) and the clean runs below
+   for `NO_CHANGE`; otherwise return `BLOCKED` with the gap.
+3. Only if the original suite passed a valid forbidden example, add the smallest
+   complementary test in scratch. Use the existing analyzer or a language-aware
+   standard library for a narrow, explicit rule, never text matching as a resolver.
+   Replay the identical controls. Require the combined suite to satisfy them all,
+   with the new assertion catching the previously missed example, or stop `BLOCKED`.
+4. For either success outcome run the normal project command twice on fresh clean
+   inputs. Verify discovery and execution of the guard, matching inventories, nonempty
+   scope and passing assertions. Neither a focused run nor zero exit alone suffices.
 
 ## Finalize
 
