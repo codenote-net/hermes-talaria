@@ -182,6 +182,21 @@ in private copies before adding a local test to the existing suite. It compares
 violations by identity, not count. Legacy exceptions require explicit approval;
 the skill never freezes current violations automatically or changes CI settings.
 
+## Data integrity
+
+Use [ht-data-integrity](skills/ht-data-integrity/SKILL.md) to verify one documented
+rule against persisted data, not just a successful API response.
+
+```text
+/ht-data-integrity audit only: trace the invoice payment writers
+/ht-data-integrity check that retrying a credit applies it only once
+```
+
+Audit is static. Enforcement uses the actual writer and an isolated matching store
+with synthetic data. It can add one passing local test, never a schema or production
+change. A reproducible `DEFECT_FOUND` leaves the checkout unchanged and provides a
+test-only reproducer for `/ht-defects-remediate`.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
