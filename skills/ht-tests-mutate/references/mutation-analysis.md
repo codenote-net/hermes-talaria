@@ -8,17 +8,35 @@ budget. Do not start a suite-wide campaign to find one candidate. Record elapsed
 
 - Inspect scripts, hooks, imports and side effects before running. Copy only reviewed
   regular sources, tests, fixtures and necessary non-secret build inputs. Exclude Git
-  metadata, credentials, environment files, live data, caches and generated output.
+  metadata, credentials, environment files, live data, prior results and build output.
   Never use symlinks or hard links back to the checkout. Do not inherit credentials.
 - Use fresh writable directories, isolated caches, no network or automatic downloads,
-  no snapshot recording and no shared mutable state. Use existing dependencies only if
-  safely available. If the project needs unsafe setup, stop rather than change it.
-- Keep runtime, seed, fixtures, test selection and build options fixed. Compare diffs:
-  the subject pair differs only by the selected operator; the suite pair differs only
-  by the proposed test. Ensure compiled output is rebuilt from the intended inputs.
+  no snapshot recording and no shared mutable state. See offline reuse below.
+- Keep runtime, seed, fixtures, test selection and build options fixed. The suite pair
+  differs only by the proposed test. Rebuild compiled output from the intended inputs.
+  For manual probes only, diff the subject copies: only the selected operator may differ.
+  For native runs, keep production inputs identical and verify the selected mutant's
+  identity and execution in fresh reports as described below. Do not require a mutated
+  source tree for runtime instrumentation or bytecode changes. Block on ambiguous matches.
   Verify the mutated decision actually runs via coverage or a traced, unconditional
   call from an executed test. A separate witness probe can demonstrate the changed
   result but cannot by itself establish that the old suite exercised that decision.
+
+## Offline dependency reuse
+
+Use the same reviewed, version-matched dependency snapshot for each independent run.
+Copy only the required offline inputs, never a whole user home or a writable shared cache.
+
+- **JS/TS:** copy the necessary installed `node_modules` packages and their dependencies
+  as independent regular files under each scratch project. Use the copied local runner.
+  Reject unresolved links, workspace references back to the checkout and missing packages.
+- **JVM:** seed a private Maven local repository with the required artifacts, plugins
+  and resolution metadata, or a fresh Gradle user home with compatible dependency cache
+  entries. Run offline with that private repository or home. Exclude credentials, user
+  settings, init scripts, locks and task outputs. Never write to the original caches.
+
+Verify resolution stays within approved inputs. If offline execution cannot be isolated,
+do not start the tool. Use a safe manual probe only if permitted; otherwise return `BLOCKED`.
 
 ## Worked example
 

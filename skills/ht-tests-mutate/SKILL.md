@@ -28,8 +28,9 @@ return `AUDITED`. Do not run project code, create copies, edit files or change G
    but confirm the current source, operator and tests. Never trust a historical verdict
    alone. Choose one plausible fault in an important rule, not a score target.
 2. Cite the contract or explicit user requirement. Identify an allowed input and a
-   caller-visible difference. For ambiguity, conflicting expectations or a suspected
-   defect in the original, stop `NEEDS_HUMAN`; do not encode today's output as truth.
+   caller-visible difference. For ambiguity or conflicting expectations, stop
+   `NEEDS_HUMAN`. If the original appears wrong under a clear rule, check it in scratch
+   after preflight and a passing baseline using the defect procedure below, not a mutant.
    For a demonstrably equivalent mutation within the contract, explain why and stop
    `NO_CHANGE`. A lack of examples is not a proof of equivalence.
 3. Before execution, stop `BLOCKED` on relevant local changes, including untracked
@@ -46,29 +47,41 @@ return `AUDITED`. Do not run project code, create copies, edit files or change G
   Otherwise, for a simple local decision, apply one explicit source substitution in a
   private copy using the existing test runner. Label it a manual probe, not a tool run.
   If an explicitly required tool is unavailable, stop `BLOCKED` without a fallback.
-- Run the original suite on the original and on the mutant. Require a nonempty passing
-  baseline, actual execution of the decision and a verified active mutation. If a current
-  assertion already detects that change, return `NO_CHANGE`. If uncovered, report the
-  gap for `ht-tests-expand` and return `NO_CHANGE`, not a survivor. Unknown coverage,
-  skips of required cases, unstable results or infrastructure errors mean `BLOCKED`.
+- Run the existing suite on the original. Require a nonempty passing baseline. If
+  coverage evidence shows the decision was not exercised, return `UNCOVERED` with the
+  rule, location, coverage evidence and proposed case for `ht-tests-expand`. This also
+  applies when a native runner reports no coverage without activating the mutant.
+  Unknown coverage, skipped required cases, instability or setup errors mean `BLOCKED`.
+- For a covered decision, verify the active mutation using the guide's manual or native
+  method and run the existing suite against it. If an existing assertion detects the
+  change, return `NO_CHANGE`. Only a passing mutant run establishes survival.
 - Only for a confirmed survivor, add one minimal contract-based case or assertion in
   scratch. Preserve every original check. Never inspect implementation text in the test,
   weaken expectations, update snapshots, suppress mutants or change exclusions.
 - Run the strengthened suite on both versions. Require the original to pass and the same
   mutant to fail specifically at the new assertion. Repeat that pair from fresh state.
-  If the original violates the rule, stop `NEEDS_HUMAN`. A timeout, setup error, different
+  If the original fails, use the defect procedure. A timeout, setup error, different
   mutant, missed detection or inconclusive result means `BLOCKED`, never improvement.
+
+## Defect in the original
+
+In scratch, test the cited rule with a minimal new assertion on **unmutated** code.
+Require the same contract mismatch twice from fresh state with all prior checks passing.
+If confirmed, capture a complete, safe-to-share test-only diff against the baseline before
+cleanup. Return `DEFECT_FOUND` with that diff, revision, command, test ID, input, rule and
+expected versus actual result for `ht-defects-remediate`. Do not apply the diff, fix the
+product or invoke another skill. Inconclusive reproduction or unsafe handoff is `BLOCKED`.
 
 ## Finalize every non-audit outcome
 
-1. Only after proof, verify checkout inputs are unchanged and transfer just the tested
+1. Only for a proven survivor-to-kill transition, verify inputs and transfer just the tested
    test addition. Confirm it matches the passing copy and run applicable required checks
    on a fresh copy of the resulting sources. No further candidates or speculative edits.
 2. Remove only run-owned scratch artifacts. Compare HEAD, index, changes and untracked
-   files including recorded fingerprints. Unexpected drift, failed checks or cleanup
+   files including recorded fingerprints. Unexpected drift, unexpected failures or cleanup
    failure mean `BLOCKED`. Undo only your own failed addition if clearly safe, recheck and
-   name any remaining edits. Never reset, stash or overwrite user work. `NO_CHANGE` and
-   `NEEDS_HUMAN` require an unchanged checkout.
+   name any remaining edits. Never reset, stash or overwrite user work. `NO_CHANGE`,
+   `UNCOVERED`, `DEFECT_FOUND` and `NEEDS_HUMAN` require an unchanged checkout.
 3. Return `IMPROVED` only for a verified survivor-to-assertion-failure transition and a
    clean scope check. Report one status, contract, mutation identity, runner and commands,
    before/after outcomes, test IDs, elapsed time, changed paths, limits and next decision.
