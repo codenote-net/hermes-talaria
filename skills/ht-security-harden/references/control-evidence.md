@@ -49,7 +49,8 @@ reviewed records from a trusted revision. A candidate change cannot approve itse
 Do not silently discard an applicable failed observation when later evidence conflicts.
 Escalate credible adverse evidence and sensitive unknowns privately. Never post to a
 PR, issue or external service. If the channel is not approved for details, withhold
-sensitive content and request a private route. Return only safe identifiers and counts.
+sensitive content and request a private route. Return only the status, safe identifiers
+and aggregate counts. Apply this limit even on early exits and failed checks.
 
 Reconcile every scoped row to exactly one disposition. Report counts separately, not
 a global security score. Compare only like scopes and versions. To claim closure,
@@ -74,15 +75,31 @@ toolchain is required. Keep fixtures local, fictitious and deterministic. Exampl
   synthetic record lacking approval. Require `APPROVED_NA` and `UNKNOWN` respectively
   only when the local contract uses those values. Preserve project-specific terminology.
 
-For sensitivity, use a separate test-only observer in disposable copies. After the
-real call, substitute one incorrect **observed test value** only at the selected
-assertion boundary. Never alter actual authorization, disable a guard, modify existing
-files or send a request. Confirm the original result, triggered case and assertion
-failure. Other controls must pass. If the original suite omits that case, prove the
-absence and exercise the same input in a separate scratch driver; report absence,
-not an executed old assertion. Require the new test to detect the wrong observation
-for the named case. If no safe observation point exists, stop `BLOCKED`. Discard
-instrumentation and never present the substituted value as a control failure.
+## Check assertion sensitivity
+
+Use a separate test-only observer in disposable copies. For example, a test runner
+extension can wrap a single test's assertion method in memory for that invocation.
+Trace the real validator call, input and correct result. At the selected assertion
+only, pass a known wrong observation to the original assertion, keeping its expected
+value and predicate unchanged. Confirm the exact substitution reached that assertion
+and restore the method even on failure. Do not edit existing files, replace a policy
+decision, disable a guard or send a request. Unaffected controls must pass.
+
+Classify each required case separately:
+
+- **Covered:** the intended assertion fails specifically on the wrong observation.
+  Require this for every required case to claim equivalent coverage.
+- **Weak:** the wrong observation demonstrably reached the assertion but it still
+  passed. For example, a non-null check accepts either disposition. This is a gap.
+- **Absent:** trace normal discovery and calls to prove the case is missing. Exercise
+  the same input and observation separately in a scratch driver. Do not credit that
+  driver as an existing assertion.
+- **Inconclusive:** a hook did not fire on an exercised case, no safe observation
+  point exists, or another failure obscures the result. Stop `BLOCKED`.
+
+For a weak or absent case require the new test to reject the identical wrong value
+for that input. Discard instrumentation. A substituted observation is never evidence
+of a failed security control.
 
 ## Engineering foundations
 

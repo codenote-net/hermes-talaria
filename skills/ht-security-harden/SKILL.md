@@ -18,6 +18,11 @@ penetration test, certification or permission to change policy.
 
 ## Bound the work
 
+- **Reporting rule for every mode and exit:** share details only through an explicitly
+  approved private channel. If approval is absent or unclear, return only the status,
+  safe identifiers and aggregate counts, and request a private route. Withhold the
+  matrix, paths, commands, observations and diagnostics, including in progress updates.
+  This overrides all reporting instructions below. Never publish or save a private report.
 - Accept an authorized local scope, owner-approved rule and evidence inventory. Work
   from designated non-sensitive documents, sanitized configuration excerpts, approved
   policy code, synthetic fixtures and defensive test records. No probing, vulnerability discovery,
@@ -29,8 +34,8 @@ penetration test, certification or permission to change policy.
 - In audit, select one control at one boundary. Prefer high-impact gaps affecting sensitive data,
   tenant separation or privileged operations. Use the guide to map the approved actors,
   assets, actions, trust boundary and expected outcomes to evidence. Do not invent roles,
-  exceptions or requirements. Return `AUDITED` with a private matrix even if incomplete;
-  list unknowns and decisions. Stop here for audit. The rest is opt-in only.
+  exceptions or requirements. Build the matrix even if incomplete; include unknowns
+  and decisions. Return `AUDITED` under the reporting rule and stop here for audit.
 
 ## Add a regression check only with explicit permission
 
@@ -40,10 +45,12 @@ its evidence validator, never a deployed endpoint or real application session. N
 production, policy, privilege, dependency, configuration, CI or existing test changes.
 Never install, stage, commit or publish. Never auto-remediate a failed control.
 
-1. Before non-audit inspection record HEAD, index, diff, untracked paths and fingerprints
-   of safe inputs. Without a safe snapshot stop `BLOCKED` before execution or edits.
-   Start a 20-minute total budget or use the user's finite positive limit, subject to
-   tighter caps. Bound commands by remaining time minus cleanup. Finalize every exit.
+1. Start the total clock before any non-audit inspection or snapshot command. Use
+   20 minutes or the user's finite positive limit, subject to tighter caps. Reserve
+   cleanup time from the start and bound each command by the remaining usable time.
+   Record HEAD, index, diff, untracked paths and fingerprints of known safe inputs.
+   If time or a safe snapshot is unavailable, stop `BLOCKED` without execution or
+   edits. After the snapshot, finalize every exit.
 2. Build the same matrix as in audit. Missing or conflicting policy, owner decisions,
    disputed exclusions or a confirmed failed security control require `NEEDS_HUMAN`.
    Escalate privately. If only a fresh receipt is missing and no independent test
@@ -51,31 +58,42 @@ Never install, stage, commit or publish. Never auto-remediate a failed control.
    decision from an unknown. An approved inapplicable control
    needs no test (`NO_CHANGE`). A validator's handling of missing evidence may itself
    be tested when its expected behavior is explicitly specified.
-3. Review discovery, setup, teardown and every input. Use fresh private copies outside
+3. Review discovery, setup, teardown and every input. Before scratch or execution,
+   recheck entry state and extend fingerprints to all newly identified policy code,
+   tests, fixtures and runner inputs. Verify them against reviewed HEAD without
+   replacing earlier fingerprints. Unverifiable inputs mean `BLOCKED`.
+   Use fresh private copies outside
    the checkout of reviewed HEAD files and verified offline dependencies only. Require
    confinement of all reads, side effects and outputs; no checkout links, services or
    ambient credentials. Dirty relevant inputs, unsafe commands, unavailable isolation,
    missing permission or insufficient time mean `BLOCKED`. Never broaden the runner.
-4. Run the approved routine suite twice on fresh state. Verify discovery and passing
-   tests with no required skips. Check the guide's paired cases through the existing
-   policy function or validator, not a mock decision. A repeatable contract mismatch
-   goes privately to the owner (`NEEDS_HUMAN`), not into a green test. Unstable,
-   empty, incomplete or unrelated failures mean `BLOCKED`.
-5. Apply the guide's sensitivity check before editing. Return `NO_CHANGE` for proven
-   equivalent coverage. Only for a demonstrated gap, add one focused test in scratch.
-   Require two clean routine runs discovering and passing it, then prove the intended
-   assertion detects the same missed case. Inconclusive checks mean `BLOCKED`.
+4. Run the approved routine suite twice on fresh state. Empty or incomplete discovery,
+   required skips, instability, setup errors and unrelated or mixed failures mean
+   `BLOCKED`. If only the same target assertion fails twice, confirm the actual result
+   against the approved contract using the guide's paired cases. A repeatable real
+   mismatch with passing controls means `NEEDS_HUMAN`; otherwise stop `BLOCKED`.
+   Never edit on a red baseline. With two green runs, verify the same paired cases
+   through the real function; route confirmed mismatches to `NEEDS_HUMAN` as well.
+5. Apply the guide's sensitivity check before editing. Return `NO_CHANGE` only for
+   equivalent coverage. For an absent case or a proven weak assertion, add one
+   focused test in scratch. Require two clean routine runs discovering and passing it,
+   then prove the intended assertion detects the same missed case. Inconclusive
+   checks mean `BLOCKED`.
 
 ## Finalize non-audit runs
 
 - Recheck the snapshot before transfer. Only transfer a verified passing test to an
-  unused non-ignored path. Confirm identical bytes and rerun normal discovery in a new
-  private copy with that addition. Never transfer probes or evidence files.
+  unused non-ignored path. Verify identical bytes and run the full approved routine
+  suite in a fresh private copy of the reviewed inputs plus the transferred test.
+  Require the expected test IDs, execution and passing assertions including the new
+  one, no required skips and a successful exit. Discovery alone is not sufficient.
+  Never transfer probes or evidence files.
 - Remove only run-owned scratch artifacts. Compare the original Git state and input
   fingerprints. `ADDED` permits exactly the verified new untracked regular file and
   nothing else; other outcomes require no edits. Unexpected drift, failed gates or
   failed cleanup mean `BLOCKED`. Undo only your unchanged test if safe; report any
   residuals. Never reset, stash or overwrite work.
-- Return one status, private matrix, revision, commands, test IDs, observations,
+- Return one status. Only in an approved private channel include the matrix,
+  revision, commands, test IDs, observations,
   changed paths, cleanup, time, exclusions and next owner decision. Test coverage is
   not evidence of deployment. Do not claim an improved control from a new test alone.
