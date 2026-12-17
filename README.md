@@ -151,6 +151,22 @@ diff and a symptom to pass to `/ht-defects-remediate` for independent reproducti
 In contrast, `ht-tests-expand` leaves a failing test in the checkout. For `UNCOVERED`,
 pass the proposed case to `/ht-tests-expand`.
 
+## Property-based testing
+
+Use [ht-tests-property](skills/ht-tests-property/SKILL.md) to check one documented
+invariant across generated inputs, rather than adding a single example.
+
+```text
+/ht-tests-property audit only: inspect the codec's round-trip contract
+/ht-tests-property src/allocation.ts
+```
+
+Audit mode is static. Otherwise the skill uses an existing property framework or
+bounded deterministic enumeration with the project's test runner. It adds only a
+verified passing test, never production changes or dependencies. A reproducible
+`DEFECT_FOUND` leaves the checkout unchanged and supplies a test-only diff and a
+symptom for `/ht-defects-remediate`. A passing sample is not proof of correctness.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
