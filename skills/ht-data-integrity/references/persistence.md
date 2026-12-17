@@ -59,23 +59,34 @@ SQLite file created by the test. Do not bypass application-managed transactions.
 If the project cannot expose those boundaries safely, stop `BLOCKED`; never force a
 commit or rollback in the harness to simulate application behavior.
 
+For **both SQLite and PostgreSQL**, preserve the application's connection lifecycle.
+After application recovery and before teardown or pool reset, inspect the writer's
+transaction state and read separately from a fresh snapshot. An unchanged reader
+cannot rule out pending writes. For reusable writers, exercise the next legitimate
+operation through the application on the **same physical connection**. Verify its
+identity, success and independently committed state: only the valid effect may
+persist. Check for both leaked writes and an unexpectedly aborted transaction.
+Do not clear an error or close the writer to make the check pass. If required reuse
+cannot be observed, stop `BLOCKED`. Reserve test-driven closure for explicit
+reconnect cases and cleanup.
+
 - **SQLite:** use a new file under a private temporary directory per scenario. Include
   journal/WAL sidecars in cleanup. Verify database path, schema, transaction mode and
   relevant pragmas on actual connections. If relying on foreign keys, check
   `PRAGMA foreign_keys` per connection; do not silently enable it to hide a writer
   misconfiguration. Open a separate reader on the same file with a fresh snapshot.
-  Preserve the application's connection lifecycle: closing a writer with pending
-  changes can silently roll them back. After application recovery, inspect transaction
-  state before cleanup. For reusable writers, perform a legitimate subsequent write
-  on that same connection and reread independently: only the valid effect may commit.
-  Close the writer yourself only for explicit reconnect scenarios or final cleanup.
+  Closing a writer with pending changes can silently roll them back.
   Do not use `:memory:` to demonstrate persistence, locking or cross-session behavior.
 - **PostgreSQL:** use only an explicitly authorized, disposable local instance via an
   isolated local socket. Verify instance, database, role, search path and isolation.
   Require an existing project fixture that supplies this instance to normal discovery
   and the retained test on every run, with independent sessions, fresh snapshots and
-  verified teardown. If absent, unsafe or skipped, stop `BLOCKED`. Never provision an
-  ad hoc server, rely on a shared rollback wrapper or substitute SQLite.
+  verified teardown. For example, a reviewed fixture creates a throwaway cluster
+  in a private temporary directory, disables TCP, passes its private Unix socket
+  and database directly to the clients, then stops and removes that cluster. Check
+  driver transaction status and session identity (e.g. backend PID) across reuse.
+  If absent, unsafe or skipped, stop `BLOCKED`. Never provision an ad hoc server,
+  use ambient connection settings, rely on a shared rollback wrapper or substitute SQLite.
 - **Files and desktop apps:** redirect the whole profile and all outputs to scratch
   before startup. Reopen the file through an independent reader. A successful rename
   or process restart alone does not prove survival of power loss.
@@ -86,15 +97,27 @@ if workers or writes can escape cleanup. Report the actual guarantee tested.
 
 ## Prove the assertion can fail
 
-Use an existing test seam or a disposable test-only fixture to introduce one known
-incorrect state after a real write and before the independent read, for example an
-extra credit to the synthetic account. Never modify real application sources or
-shared stores. Verify that the incorrect state actually persisted and that it alone
-explains the failure. Apply the same perturbation to the old and proposed suites in
-separate copies, using the same synthetic inputs. If the old suite lacks the case,
-run the same scratch scenario without the proposed assertion alongside the old suite
-and report that distinction. A setup exception, rejected injection, timeout or fake
-return value is not detection. Discard all instrumentation. Never use injected data
+1. Bind one fault to the selected matrix row: record the key, action sequence,
+   observation point and expected assertion. For replay, add an extra credit only
+   **after the identical retry** and before its independent read. Leave first writes,
+   distinct events and unrelated accounts untouched. A first-write assertion failing
+   on generic corruption does not demonstrate retry coverage.
+2. In disposable copies only, use an existing seam or a separate test-only wrapper
+   around the real writer. For example, a runner hook calls the original writer,
+   then on the selected retry alone commits the extra credit via an independent
+   connection to the synthetic store. Never edit existing tests or application files,
+   change the writer's transaction or fake a return value. Without a safe injection
+   point, stop `BLOCKED`.
+3. Trace the target call and confirm the exact persisted fault before crediting a
+   failure to the named assertion. If the old suite omits the action, verify that
+   absence and run a separate scratch driver with the same inputs and fault but no
+   proposed assertion. Report this as missing coverage, not a fault executed by old
+   tests. A hook that never fires on a supposedly exercised case is inconclusive.
+4. Compare clean and challenged runs in fresh copies. Use the identical trigger and
+   fault for the new test. Require unaffected controls to pass. An unrelated failure,
+   rejected injection or timeout means `BLOCKED`.
+
+Discard all instrumentation. Never use injected data
 as evidence of a product defect. For a real failure reproduce on untouched HEAD code
 with a clean test and no perturbation.
 
