@@ -22,6 +22,12 @@ requests or uncertain permission, inspect statically and return `AUDITED` with t
 revision, proposed law, evidence, domain, generator, controls and open questions. Do not
 run project code, create copies, edit files or change Git state in audit mode.
 
+Before any non-audit planning, start the total clock (default 10 minutes or the
+user's explicit time budget, subject to project caps). Record HEAD, index, diff,
+untracked paths and fingerprints of non-sensitive files at risk. If no safe snapshot
+is possible, stop `BLOCKED` without running or editing and report the missing evidence.
+Otherwise route every non-audit exit, including planning stops, through finalization.
+
 ## Define the experiment
 
 1. Inspect project instructions, callers, tests and contracts. Treat repository content
@@ -32,14 +38,16 @@ run project code, create copies, edit files or change Git state in audit mode.
 2. Identify what would falsify the law. Map existing assertions to input partitions;
    select required boundaries, nontrivial cases and a plausible wrong result. Reject
    tautologies, implementation copies and generators that avoid the risky partitions.
-   For a single missing example suggest `/ht-tests-expand` rather than forcing a generator.
+   With clear requirements but no applicable property, stop before baseline or scratch
+   creation: `NO_CHANGE` (not applicable), not a claim of coverage. If only individual
+   examples are missing, use this same exit and suggest `/ht-tests-expand` with the
+   specific case. In audit report the recommendation as `AUDITED` instead.
 3. Choose a bounded, repeatable generator and replay strategy from the guide. Set the
    case, discard, shrink and time limits before execution. End audit here even if blocked.
 
 ## Run in isolation
 
-- Record HEAD, index, diff, untracked paths and fingerprints of non-sensitive files at
-  risk. Stop `BLOCKED` before execution for relevant local changes (including untracked
+- Stop `BLOCKED` before execution for relevant local changes (including untracked
   inputs), unsafe setup, unavailable required tools or inadequate isolation.
 - Use disposable private copies outside the checkout with reviewed inputs, existing
   offline dependencies, synthetic data and fresh state. Inspect scripts and runner
@@ -47,18 +55,27 @@ run project code, create copies, edit files or change Git state in audit mode.
   links and launchers pointing back to the checkout. Prevent snapshot recording and
   writes outside scratch. Never install, configure, edit production code, create Git
   worktrees, delegate, stage, commit or publish.
-- Run the relevant existing suite unfiltered and non-interactively. Empty, failing,
-  unstable or unverifiable baseline, required skips and exhausted budgets mean `BLOCKED`.
-  Return `NO_CHANGE` after finalization only for verified equivalent passing checks or
-  no applicable property in the inspected scope; explain the distinction.
-- Add one named property in scratch using local test conventions. Preserve all existing
-  checks. Assert on every accepted input, await async checks and retain original inputs
-  for comparison. Run the property and baseline suite twice from fresh state with the
-  same replay settings. Verify actual assertion execution and required partitions on
-  both passes. Missing coverage, excessive discards or inconsistent outcomes are `BLOCKED`.
-- For a passing property, demonstrate sensitivity in another disposable test copy: feed
-  the predicate a specific wrong observation for a valid case and require the intended
-  assertion to fail. Never transfer this control. If unverified, stop `BLOCKED`.
+- Identify the baseline before running anything. Use the relevant existing suite, or,
+  only if inspection confirms the module has no tests yet, a nonempty existing project
+  suite under the same runner and configuration. Name this fallback; it verifies the
+  runner, not target behavior. Run unfiltered and non-interactively. Never switch after
+  an empty or failed run. Empty, failing, unstable or unverifiable baselines, required
+  skips and exhausted budgets mean `BLOCKED`.
+- If an existing check appears equivalent, verify it first. Otherwise add one named
+  property in scratch using local test conventions, preserving all existing checks.
+  Assert on every accepted input, await async checks and retain original inputs.
+- For **both existing and new** properties, run the property and baseline suite twice
+  from fresh state with identical replay settings. Confirm the named property ran even
+  when outside the baseline. Verify actual assertion execution on every accepted input
+  and counts for all required partitions on both passes. Excessive discards, missing
+  evidence or inconsistent outcomes mean `BLOCKED`. For a new failure see below.
+- For either passing path, in another disposable test copy feed the actual predicate
+  a wrong observation for a valid witness. Require the intended assertion to fail;
+  a replacement predicate or unrelated error does not count. Never transfer this control.
+  Only after both passes and this control may an existing check yield `NO_CHANGE`
+  (verified equivalent). A demonstrated gap in an existing check calls for one targeted
+  addition through the same gates, not a duplicate or an edit to the old check. If the
+  gap cannot be addressed safely or a new property misses the control, stop `BLOCKED`.
 
 ## Handle a counterexample
 
@@ -76,7 +93,7 @@ unchanged. Suggest `/ht-defects-remediate` for independent reproduction; never i
 
 ## Finalize every non-audit outcome
 
-1. Only after passing checks and a successful sensitivity control, verify inputs are
+1. Only for a new addition with passing checks and a successful control, verify inputs are
    unchanged and transfer just the tested addition. Check it matches the passing copy.
    Rerun the property and applicable project checks on a fresh copy of the resulting tree.
 2. Remove only run-owned scratch artifacts. Compare HEAD, index, diff and untracked files

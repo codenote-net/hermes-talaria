@@ -9,7 +9,8 @@ oracle. A round trip can conceal two compensating faults; keep known examples to
 | Evidence | Candidate law | Trap |
 | --- | --- | --- |
 | Lossless codec on an approved alphabet | `decode(encode(x)) == x` | Not valid for a lossy format. Include empty, repeated and multibyte values when allowed. |
-| Decoder promises NFC output for supported Unicode strings | Compare the decoded round trip with independent standard NFC normalization of the input | Do not normalize both sides: that hides noncanonical output. Include decomposed and composed forms. |
+| Decoder guarantees only NFC output | For valid encoded inputs, check `isNFC(decode(bytes))` with an independent Unicode implementation | Even case-folded output can be NFC. Do not assert preservation of the input. |
+| Round trip explicitly preserves text except for NFC normalization and returns NFC | `decode(encode(x)) == NFC(x)` using independent standard normalization | Do not normalize the actual result: that hides noncanonical output. Include composed and decomposed inputs. |
 | Reapplying a canonicalizer is specified to have no further effect | `normalize(normalize(x)) == normalize(x)` | Constant output also passes. Check that the chosen fault actually violates this law. |
 | Allocation preserves an integer total | Sum of shares equals the input amount | Define valid recipient counts, rounding and overflow first. Conservation alone does not guarantee fairness. |
 
@@ -27,10 +28,15 @@ copy of the test. The equality assertion must reject it. A crash is not detectio
 - Without optional tooling, use a deterministic bounded enumeration (lengths, ranges,
   products or valid transition sequences) with the existing runner. Label a subset as
   such. Do not invent a random engine, bypass a required framework or switch methods
-  after a failed run. If only a few hand-picked examples are meaningful, stop and
-  explain why example-based testing fits better.
-- Default per invocation: 10 minutes total including verification and cleanup. Reserve
-  cleanup time and bound each command by remaining time. Per property run: at most
+  after a failed run. If only hand-picked examples are meaningful, recommend
+  `/ht-tests-expand` before running anything (`NO_CHANGE` outside audit, `AUDITED` in audit).
+- Default total time: 10 minutes from non-audit entry through cleanup. An explicit
+  finite positive user budget replaces the default in either direction; respect tighter
+  project and runtime caps. Report the effective limit. Reserve cleanup time and bound
+  each command by remaining time. If required runs cannot fit, finalize `BLOCKED`, name
+  unfinished checks and suggest a narrower valid scope or an explicit larger budget
+  within the caps. Never extend it automatically or skip verification to fit.
+- Per property run: at most
   100 accepted inputs including explicit boundaries, 10 discarded attempts and 50
   reduction attempts per failure. Use tighter project or user limits. If a required
   limit cannot be enforced, stop. Disable automatic shrinking if necessary and use
