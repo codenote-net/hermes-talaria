@@ -87,11 +87,13 @@ The default allowed set is empty. For legacy debt require an exact, reviewed lis
 exceptions bound to the rule and scope. A permanent permitted dependency belongs in the
 rule, not the temporary debt list. Never bless the discovered graph automatically.
 
-Accept explicit owner approval in the invocation or an accepted project decision
-listing the exact identities or pinning an exact reviewed inventory (for example,
-an ArchUnit freeze store at a named commit with matching content). A generated or
-tracked store alone is not approval. Cite the evidence; never infer consent from
-an automatic freeze. For debt without approval, return `NEEDS_HUMAN` outside audit and supply the
+Accept explicit owner approval in the invocation or a reviewed owner decision verified
+at a trusted base revision predating the change. Obtain that revision independently
+of the candidate branch (for example, a user-supplied reviewed base SHA). Read the
+decision at that revision, not from the working tree. Cite the invocation or base
+SHA and decision path. Require exact identities or a pinned, content-matched inventory.
+Neither a branch's own approval claim nor a tracked freeze store suffices. If approval
+is missing or unverifiable, return `NEEDS_HUMAN` outside audit and supply the
 rule, scope and identities for the owner to approve on the next invocation. Rebuild
 the inventory on retry and compare it to the approved set; stop for any new or
 stale entries. Approval never authorizes rewriting the store or bypassing a guard.
@@ -132,13 +134,21 @@ fixture, never in an existing exception store. For a cycle, use a harmless one-w
 and then a return edge which closes the loop. For arbitrary-length cycle bans also
 require `A → B → C` to pass, then add only `C → A` and require rejection of that
 cycle with no reciprocal pair. A two-node check alone cannot prove this protection.
+When self-loops are prohibited, separately add a resolved `A → A` to an otherwise
+acyclic fixture. Require rejection naming that edge, not an import or build failure.
 
-For reachability rules, require a resolved path `orders → shared → storage` with
+For reachability rules, use an unapproved pair and a resolved path `orders → shared → storage` with
 **no direct** `orders → storage` edge. Verify both hops and require rejection naming
 the protected source and forbidden destination. A direct-only check cannot establish
 transitive protection. When only direct dependencies are forbidden and both hops are
 permitted, require that same indirect path to pass and a direct edge to fail. Report
 what was actually exercised; an unverified required case means `BLOCKED`.
+
+For an approved reachability exception, first confirm its original route passes.
+Keep it intact and add a second resolved route between the same endpoints through
+a different intermediary, with no other violation. Verify both routes exist. For
+route-specific approval require rejection naming the new, unapproved path, without
+marking the original stale. For pair-based approval require both routes to pass.
 
 ## Engineering foundations
 
