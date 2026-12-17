@@ -10,8 +10,9 @@ metadata:
 
 # Strengthen one test with mutation analysis
 
-Use mutation analysis (Just et al.) to check whether a test detects a specific change in
-behavior. Read the [comparison guide](references/mutation-analysis.md) for the evidence
+Use mutation analysis to check whether a test detects a specific change in behavior.
+DeMillo, Lipton and Sayward motivate simple faults; Just et al. studied how well mutant
+detection predicts real fault detection. Read the [comparison guide](references/mutation-analysis.md) for the evidence
 matrix, tool-specific pitfalls and engineering foundations. No online lookup is needed.
 
 Accept a file, rule, test or local mutation report. With no target, select one important
@@ -43,18 +44,23 @@ return `AUDITED`. Do not run project code, create copies, edit files or change G
   Follow the guide's isolation rules. Never mutate checkout sources, even temporarily.
   Do not install, change configuration, access live services, delegate, stage, commit
   or publish. Use bounded non-watch runs and synthetic data. Stop on budget exhaustion.
-- Prefer existing targeted StrykerJS or PIT tooling when bounded and reproducible.
-  Otherwise, for a simple local decision, apply one explicit source substitution in a
-  private copy using the existing test runner. Label it a manual probe, not a tool run.
-  If an explicitly required tool is unavailable, stop `BLOCKED` without a fallback.
+- First verify the ordinary test runner and its dependencies work offline in isolation.
+  If not, stop `BLOCKED` for both methods. Prefer bounded, reproducible StrykerJS or PIT
+  runs. Only if optional mutation tooling is unsuitable before starting, use a manual
+  probe for a simple decision: make one explicit substitution in a private copy. Never
+  bypass a required tool or switch methods after a failed run.
 - Run the existing suite on the original. Require a nonempty passing baseline. If
   coverage evidence shows the decision was not exercised, return `UNCOVERED` with the
   rule, location, coverage evidence and proposed case for `ht-tests-expand`. This also
   applies when a native runner reports no coverage without activating the mutant.
   Unknown coverage, skipped required cases, instability or setup errors mean `BLOCKED`.
-- For a covered decision, verify the active mutation using the guide's manual or native
-  method and run the existing suite against it. If an existing assertion detects the
-  change, return `NO_CHANGE`. Only a passing mutant run establishes survival.
+- For a covered decision, run the existing suite twice on the original and twice on the
+  same verified active mutant, each from fresh state. Count the baseline as the first
+  original run. Require both originals to pass. Return `NO_CHANGE` only if both mutant
+  runs fail at the same existing assertion for the same reason. Both mutant runs must
+  pass to establish survival. In either comparison phase, a timeout, invalid mutant,
+  compile failure, uncaught exception, inconsistent result or failure not attributable
+  to the intended assertion means `BLOCKED`, regardless of the tool's verdict.
 - Only for a confirmed survivor, add one minimal contract-based case or assertion in
   scratch. Preserve every original check. Never inspect implementation text in the test,
   weaken expectations, update snapshots, suppress mutants or change exclusions.
@@ -69,8 +75,11 @@ In scratch, test the cited rule with a minimal new assertion on **unmutated** co
 Require the same contract mismatch twice from fresh state with all prior checks passing.
 If confirmed, capture a complete, safe-to-share test-only diff against the baseline before
 cleanup. Return `DEFECT_FOUND` with that diff, revision, command, test ID, input, rule and
-expected versus actual result for `ht-defects-remediate`. Do not apply the diff, fix the
-product or invoke another skill. Inconclusive reproduction or unsafe handoff is `BLOCKED`.
+expected versus actual result. Include a concrete symptom the user can pass directly to
+`/ht-defects-remediate` (entry point, input, observed result and cited expectation).
+The diff is supporting evidence, not a test already present in the checkout. The next
+skill must reproduce independently. Do not apply the diff, fix the product or invoke
+another skill. Inconclusive reproduction or unsafe handoff is `BLOCKED`.
 
 ## Finalize every non-audit outcome
 

@@ -27,16 +27,24 @@ budget. Do not start a suite-wide campaign to find one candidate. Record elapsed
 Use the same reviewed, version-matched dependency snapshot for each independent run.
 Copy only the required offline inputs, never a whole user home or a writable shared cache.
 
-- **JS/TS:** copy the necessary installed `node_modules` packages and their dependencies
-  as independent regular files under each scratch project. Use the copied local runner.
-  Reject unresolved links, workspace references back to the checkout and missing packages.
+- **JS/TS:** copy the required packages, including any needed pnpm store entries under
+  `node_modules/.pnpm`, as independent files. Preserve layout and executable bits.
+  Recreate relative links such as `.bin` shims and pnpm package links only between
+  reviewed copies. Check every hop before creating links and verify resolution before
+  running: the entire chain must stay inside this scratch project. Reject absolute,
+  escaping, dangling or cyclic links. Never copy through links or share hard links.
 - **JVM:** seed a private Maven local repository with the required artifacts, plugins
   and resolution metadata, or a fresh Gradle user home with compatible dependency cache
   entries. Run offline with that private repository or home. Exclude credentials, user
   settings, init scripts, locks and task outputs. Never write to the original caches.
+  For `gradlew` or `mvnw`, also seed the private wrapper home with the verified matching
+  distribution and launcher from the existing `wrapper/dists` layout and project wrapper
+  files as applicable. Offline build flags alone cannot prevent wrapper downloads.
+  If the pinned wrapper cannot start without fetching files, do not launch it.
 
-Verify resolution stays within approved inputs. If offline execution cannot be isolated,
-do not start the tool. Use a safe manual probe only if permitted; otherwise return `BLOCKED`.
+Verify resolution stays within approved inputs. A missing test dependency or unsafe
+runner blocks both methods. Only a mutation-specific limitation (for example, a missing
+optional plugin) permits a manual probe with an independently verified offline runner.
 
 ## Worked example
 
@@ -49,7 +57,7 @@ public fee result at 50, not whether the code contains a particular operator.
 | Existing | Both tests pass | Both pass and exercise the comparison: survived |
 | Add `waiver at 50` | All three pass | New assertion alone fails: expected true, got false |
 
-Repeat the second row with fresh state. The new case distinguishes this boundary;
+Repeat each row from fresh state before proceeding. The new case distinguishes this boundary;
 it does not prove the rest of the fee calculation correct. If the contract instead
 allows only odd integer totals, the two comparisons agree for every allowed value.
 Do not invent an even input outside that domain or exclude the mutant to raise a score.
@@ -72,6 +80,8 @@ Do not invent an even input outside that domain or exclude the mutant to raise a
 
 ## Engineering foundations
 
+- [Hamlet, 1977, abstract](https://doi.org/10.1109/TSE.1977.231145): derive expected results from input/output specifications independent of implementation details.
+- [DeMillo, Lipton and Sayward, 1978, abstract](https://doi.org/10.1109/C-M.1978.218136): the coupling effect motivates checking simple faults such as a changed boundary. Detecting one does not guarantee detection of more complex errors.
 - [Just et al., FSE 2014, abstract and introduction](https://homes.cs.washington.edu/~rjust/publ/mutants_real_faults_fse_2014.pdf): mutant detection correlated with real fault detection in the study, even after accounting for coverage. Use it as a proxy, not proof that a product is defect-free.
 - [Stryker states and metrics](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/) and [equivalent mutants](https://stryker-mutator.io/docs/mutation-testing-elements/equivalent-mutants/): distinguish missed assertions from unexecuted code and behavior-preserving changes.
 - [PIT basic concepts](https://pitest.org/quickstart/basic_concepts/) and [boundary operator](https://pitest.org/quickstart/mutators/): distinguish execution errors from test failures and choose a plausible boundary change.
