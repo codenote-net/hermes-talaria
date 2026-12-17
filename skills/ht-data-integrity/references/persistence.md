@@ -47,19 +47,35 @@ jobs and cleanup before starting anything. Require an explicit private destinati
 and a fail-closed test setup: no ambient connection strings, default user directories,
 shared caches, real backups or symlink escapes. Check every connection, not just the
 reader. If the destination cannot be confined before the first write, stop `BLOCKED`.
-The retained test must create its own disposable data on every run, close resources
-even on failure and leave no files behind. Prefer existing project fixtures.
+Use freshly generated records or private copies of reviewed, demonstrably synthetic
+project fixtures, including upgrade seeds. Tracked does not imply synthetic. Reject
+real exports, anonymized customer data and unknown provenance. Never mutate originals.
+Every test run must own its data and close resources even on failure, leaving no files.
+
+Check the test harness as well as the writer. An outer transaction, savepoint or
+automatic rollback can hide a missing commit or recovery. Use a non-wrapped fixture
+that allows real commits and independent reads before teardown, such as a private
+SQLite file created by the test. Do not bypass application-managed transactions.
+If the project cannot expose those boundaries safely, stop `BLOCKED`; never force a
+commit or rollback in the harness to simulate application behavior.
 
 - **SQLite:** use a new file under a private temporary directory per scenario. Include
   journal/WAL sidecars in cleanup. Verify database path, schema, transaction mode and
   relevant pragmas on actual connections. If relying on foreign keys, check
   `PRAGMA foreign_keys` per connection; do not silently enable it to hide a writer
-  misconfiguration. Close the writer and reopen the same file for independent reads.
+  misconfiguration. Open a separate reader on the same file with a fresh snapshot.
+  Preserve the application's connection lifecycle: closing a writer with pending
+  changes can silently roll them back. After application recovery, inspect transaction
+  state before cleanup. For reusable writers, perform a legitimate subsequent write
+  on that same connection and reread independently: only the valid effect may commit.
+  Close the writer yourself only for explicit reconnect scenarios or final cleanup.
   Do not use `:memory:` to demonstrate persistence, locking or cross-session behavior.
 - **PostgreSQL:** use only an explicitly authorized, disposable local instance via an
   isolated local socket. Verify instance, database, role, search path and isolation.
-  Use independent committed sessions and a fresh snapshot. A shared database with a
-  rollback wrapper is not isolation. Never substitute SQLite for PostgreSQL semantics.
+  Require an existing project fixture that supplies this instance to normal discovery
+  and the retained test on every run, with independent sessions, fresh snapshots and
+  verified teardown. If absent, unsafe or skipped, stop `BLOCKED`. Never provision an
+  ad hoc server, rely on a shared rollback wrapper or substitute SQLite.
 - **Files and desktop apps:** redirect the whole profile and all outputs to scratch
   before startup. Reopen the file through an independent reader. A successful rename
   or process restart alone does not prove survival of power loss.
