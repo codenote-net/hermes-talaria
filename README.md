@@ -167,6 +167,21 @@ verified passing test, never production changes or dependencies. A reproducible
 `DEFECT_FOUND` leaves the checkout unchanged and supplies a test-only diff and a
 symptom for `/ht-defects-remediate`. A passing sample is not proof of correctness.
 
+## Architecture fitness
+
+Use [ht-architecture-fitness](skills/ht-architecture-fitness/SKILL.md) to protect
+one agreed dependency boundary without restructuring production code.
+
+```text
+/ht-architecture-fitness audit only: inspect the orders boundary
+/ht-architecture-fitness enforce ADR-12's direct import restriction
+```
+
+Audit mode is static. Otherwise the skill verifies allowed and forbidden examples
+in private copies before adding a local test to the existing suite. It compares
+violations by identity, not count. Legacy exceptions require explicit approval;
+the skill never freezes current violations automatically or changes CI settings.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
