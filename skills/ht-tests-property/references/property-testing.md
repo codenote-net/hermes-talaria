@@ -46,6 +46,12 @@ copy of the test. The equality assertion must reject it. A crash is not detectio
   partition, not just generated rows; reject empty loops, skipped predicates, missing
   awaits and exhausted filters. Use a runner report, test-local checks or a traceable
   exhaustive iteration with unconditional assertions. Never edit away a failing case.
+- When an existing property lacks counts, instrument only a disposable copy of its
+  test. Count by partition at the assertion, not at input generation. Preserve the
+  generator, seed, predicate, evaluation order and failure propagation. Compare with
+  the untouched run under identical replay settings. Extra witness inputs cannot
+  establish what the original generator exercised. If instrumentation changes the
+  outcome or counts remain unverifiable, return `BLOCKED`. Never transfer probes.
 - Clone mutable arguments before calling the subject. Reset state between examples,
   including shrink attempts. Keep asynchronous work inside the runner's lifecycle.
 
@@ -62,7 +68,8 @@ witness found, not a claim of global minimality. Try shorter sequences or simple
 within the contract. Stop reducing when no candidate preserves the violation or the
 reduction limit is reached; reserve time for direct replay. A seed alone is insufficient:
 include a concrete synthetic input in the standalone reproducer. If it cannot be shared
-safely, do not disclose it or claim a verified handoff.
+safely or the reproducer is incomplete, return `BLOCKED` and omit unsafe details
+from the receipt. This takes precedence over reporting replay data.
 
 ## Engineering foundations
 
