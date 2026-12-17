@@ -131,6 +131,26 @@ skill can edit **production code and tests locally** after verifying the failure
 its cause. It checks related callers and unaffected controls, preserves the supplied
 reproducer and leaves the patch uncommitted. It does not publish or deploy changes.
 
+## Mutation testing
+
+Use [ht-tests-mutate](skills/ht-tests-mutate/SKILL.md) to check whether existing tests
+would catch one meaningful change to a documented rule.
+
+```text
+/ht-tests-mutate audit only: check the fee waiver threshold
+/ht-tests-mutate src/fees.ts
+```
+
+Audit mode is static. Otherwise the skill compares disposable copies using existing
+targeted mutation tooling or a single manual mutation. It adds a test to the checkout
+only after proving that the original passes and the new assertion detects a previously
+missed change. It never edits production code in the checkout or installs dependencies.
+
+`DEFECT_FOUND` here leaves the checkout unchanged: the report contains a test-only
+diff and a symptom to pass to `/ht-defects-remediate` for independent reproduction.
+In contrast, `ht-tests-expand` leaves a failing test in the checkout. For `UNCOVERED`,
+pass the proposed case to `/ht-tests-expand`.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
