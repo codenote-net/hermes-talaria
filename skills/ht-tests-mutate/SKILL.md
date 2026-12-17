@@ -43,24 +43,27 @@ return `AUDITED`. Do not run project code, create copies, edit files or change G
 - Use only disposable, independent copies in private scratch outside the checkout.
   Follow the guide's isolation rules. Never mutate checkout sources, even temporarily.
   Do not install, change configuration, access live services, delegate, stage, commit
-  or publish. Use bounded non-watch runs and synthetic data. Stop on budget exhaustion.
+  or publish. Use bounded non-watch runs and synthetic data. If the execution budget
+  runs out, stop experiments, finalize as `BLOCKED` and report unfinished checks.
 - First verify the ordinary test runner and its dependencies work offline in isolation.
   If not, stop `BLOCKED` for both methods. Prefer bounded, reproducible StrykerJS or PIT
   runs. Only if optional mutation tooling is unsuitable before starting, use a manual
   probe for a simple decision: make one explicit substitution in a private copy. Never
   bypass a required tool or switch methods after a failed run.
-- Run the existing suite on the original. Require a nonempty passing baseline. If
+- Run the existing suite on the original. Require a nonempty passing baseline. Accept
+  coverage data or a traced unconditional path from an executed test to the decision
+  as evidence of execution. An import or a separate probe alone is insufficient. If
   coverage evidence shows the decision was not exercised, return `UNCOVERED` with the
   rule, location, coverage evidence and proposed case for `ht-tests-expand`. This also
   applies when a native runner reports no coverage without activating the mutant.
   Unknown coverage, skipped required cases, instability or setup errors mean `BLOCKED`.
 - For a covered decision, run the existing suite twice on the original and twice on the
   same verified active mutant, each from fresh state. Count the baseline as the first
-  original run. Require both originals to pass. Return `NO_CHANGE` only if both mutant
-  runs fail at the same existing assertion for the same reason. Both mutant runs must
-  pass to establish survival. In either comparison phase, a timeout, invalid mutant,
-  compile failure, uncaught exception, inconsistent result or failure not attributable
-  to the intended assertion means `BLOCKED`, regardless of the tool's verdict.
+  original run. Require both originals to pass. Return `NO_CHANGE` if both mutant runs
+  fail at the same existing assertion for the same contract reason. Any existing test
+  can supply this evidence; no new assertion is needed. Both mutant runs must pass to
+  establish survival. In either phase, timeouts, invalid mutants, compile failures,
+  uncaught exceptions, inconsistent or unexplained failures mean `BLOCKED`.
 - Only for a confirmed survivor, add one minimal contract-based case or assertion in
   scratch. Preserve every original check. Never inspect implementation text in the test,
   weaken expectations, update snapshots, suppress mutants or change exclusions.
@@ -72,6 +75,9 @@ return `AUDITED`. Do not run project code, create copies, edit files or change G
 ## Defect in the original
 
 In scratch, test the cited rule with a minimal new assertion on **unmutated** code.
+If the suspected defect was never observed and the assertion and prior checks pass
+twice from fresh state, return `NO_CHANGE` for that scenario only. Discard the probe;
+this does not establish mutant detection. Mixed results mean `BLOCKED`.
 Require the same contract mismatch twice from fresh state with all prior checks passing.
 If confirmed, capture a complete, safe-to-share test-only diff against the baseline before
 cleanup. Return `DEFECT_FOUND` with that diff, revision, command, test ID, input, rule and

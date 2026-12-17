@@ -146,6 +146,11 @@ targeted mutation tooling or a single manual mutation. It adds a test to the che
 only after proving that the original passes and the new assertion detects a previously
 missed change. It never edits production code in the checkout or installs dependencies.
 
+`DEFECT_FOUND` here leaves the checkout unchanged: the report contains a test-only
+diff and a symptom to pass to `/ht-defects-remediate` for independent reproduction.
+In contrast, `ht-tests-expand` leaves a failing test in the checkout. For `UNCOVERED`,
+pass the proposed case to `/ht-tests-expand`.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.

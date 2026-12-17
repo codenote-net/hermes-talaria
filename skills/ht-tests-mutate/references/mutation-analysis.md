@@ -2,9 +2,13 @@
 
 ## Bound and isolate the experiment
 
-Use one decision, one mutation and one focused suite. Respect tighter project or user
-limits. Default to ten minutes of execution in total; cap each command by the remaining
-budget. Do not start a suite-wide campaign to find one candidate. Record elapsed time.
+Use one decision, one mutation and one focused suite. Default to ten minutes total
+execution time unless the user explicitly sets a different budget. Always respect
+stricter project or environment limits. Use the baseline duration to estimate whether
+both comparison rounds and final checks fit. Cap each command by the remaining time.
+If time is insufficient, stop `BLOCKED`, report elapsed time and remaining checks,
+and suggest a narrower suite or an explicit budget for a new run. Never silently extend
+the deadline, drop repetitions or start a suite-wide campaign to find one candidate.
 
 - Inspect scripts, hooks, imports and side effects before running. Copy only reviewed
   regular sources, tests, fixtures and necessary non-secret build inputs. Exclude Git
@@ -81,11 +85,14 @@ Do not invent an even input outside that domain or exclude the mutant to raise a
 ## Engineering foundations
 
 - [Hamlet, 1977, abstract](https://doi.org/10.1109/TSE.1977.231145): derive expected results from input/output specifications independent of implementation details.
-- [DeMillo, Lipton and Sayward, 1978, abstract](https://doi.org/10.1109/C-M.1978.218136): the coupling effect motivates checking simple faults such as a changed boundary. Detecting one does not guarantee detection of more complex errors.
+- [DeMillo, Lipton and Sayward, 1978, abstract](https://doi.org/10.1109/C-M.1978.218136): the coupling effect suggests that tests detecting simple errors may also expose more complex ones.
 - [Just et al., FSE 2014, abstract and introduction](https://homes.cs.washington.edu/~rjust/publ/mutants_real_faults_fse_2014.pdf): mutant detection correlated with real fault detection in the study, even after accounting for coverage. Use it as a proxy, not proof that a product is defect-free.
 - [Stryker states and metrics](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/) and [equivalent mutants](https://stryker-mutator.io/docs/mutation-testing-elements/equivalent-mutants/): distinguish missed assertions from unexecuted code and behavior-preserving changes.
 - [PIT basic concepts](https://pitest.org/quickstart/basic_concepts/) and [boundary operator](https://pitest.org/quickstart/mutators/): distinguish execution errors from test failures and choose a plausible boundary change.
 - [Software Engineering at Google, ch. 12](https://abseil.io/resources/swe-book/html/ch12.html): test caller-visible behavior, not the implementation used to compute it.
+
+**Local interpretation:** use a simple boundary change as a probe, not a guarantee of
+detecting more complex errors.
 
 **Local policy:** the one-mutant budget, disposable copies, repeated comparison, assertion-only
 success criterion and test-only checkout changes are safeguards for this skill, not requirements
