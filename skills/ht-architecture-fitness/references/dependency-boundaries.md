@@ -12,10 +12,8 @@ Do not generalize one application's policy into a universal design pattern.
 Use the existing project command and resolver. A standard-library parser is enough
 only where the stated syntax and mapping fully define the rule. For example:
 
-- **Python:** for an explicitly syntactic import rule, walk all relevant source ASTs,
-  including nested imports, every alias and `from` imports. Resolve relative names
-  against the package when in scope. Check exact package names and dotted descendants,
-  not prefix lookalikes. An AST scan alone cannot prove runtime isolation.
+- **Python:** walk nested imports and every alias. For module boundaries use the
+  resolution and controls below. An AST scan alone cannot prove runtime isolation.
 - **JS/TS:** when already configured, use dependency-cruiser with the project's actual
   roots, aliases, extensions and type handling. Check both ends of a forbidden edge;
   `circular` is a different predicate. Inspect unresolved imports and exclusions.
@@ -23,10 +21,37 @@ only where the stated syntax and mapping fully define the rule. For example:
   Verify expected classes were imported; never allow an empty selection to pass.
   Do not let a freeze store initialize or rewrite itself during verification.
 
-Prefer existing dependencies already available offline. Preserve the reviewed source,
-configuration and test layout in scratch. For compiled inputs rebuild from those sources;
-never reuse stale analyzer output. If the build needs downloads, a new plugin, unsafe
-configuration or unreviewed dependencies, stop rather than changing the toolchain.
+## Prepare the full suite offline
+
+Preserve the layout of every required workspace, fixture, test, source and runner
+configuration. Compare routine discovery against the project's expected suites and
+test IDs; omitted packages are not a green baseline. Rebuild compiled project inputs
+from reviewed sources. Never reuse stale analysis results.
+
+Dependencies may come from outside HEAD. Verify provenance, versions against project
+pins and actual resolution before running. For example, stage a private read-only copy
+of an already installed `node_modules` with self-contained links, or use a trusted
+read-only Python environment outside the checkout with writes redirected to scratch.
+Do not blindly relocate `.venv`; check interpreter paths, editable imports, launchers
+and links for references back to the checkout. If inputs are missing, excluded or
+unsafe, or require installation, downloads or changes to configuration, stop `BLOCKED`.
+
+## Python import controls
+
+For a module rule, resolve every absolute and relative import from the source's actual
+package, including `__init__.py`. For `from . import x` the AST module is absent:
+resolve the relative base first. Check the base and each imported name that resolves
+to a submodule. `from storage import sql as db` can reach `storage.sql`, but an
+ordinary attribute named `sql` is not necessarily a module. Verify against the package
+map without importing application code. Match exact modules and policy-covered dotted
+descendants, not lookalike prefixes. If relevant resolution is ambiguous, stop `BLOCKED`.
+
+Exercise both a parent import of a forbidden submodule and a valid relative equivalent
+where possible. Distinguish imports under a verified `typing.TYPE_CHECKING` guard
+(including aliases) from its runtime `else` branch. For a value-only rule, require
+the type-only example to pass and its unguarded counterpart to fail. For an all-import
+rule both must fail. Respect explicitly narrower syntax-only rules and report exclusions;
+do not claim general module coverage for them.
 
 ## Compare identities, not totals
 
@@ -46,8 +71,8 @@ rule, not the temporary debt list. Never bless the discovered graph automaticall
 - `approved − current` is stale debt. Flag it for removal in the same change that fixes
   the dependency. For a new test, fail with a distinct stale-exception diagnostic until
   the owner prunes the list. Do not call a removed edge a new violation. Do not update
-  the list at runtime. An existing trusted ratchet may instead enforce pruning via its
-  established review process; require evidence it prevents reintroduction.
+  the list at runtime. Even for an existing ratchet with automatic pruning, stale
+  entries at baseline require `NEEDS_HUMAN` outside audit; never run a store update.
 - Check both differences independently. If the current checkout already has stale or
   unapproved entries, request reconciliation rather than changing the approved list.
 
@@ -75,7 +100,14 @@ and compile without executing application side effects.
 
 The last three controls apply only to debt. Simulate pruning only in a disposable test
 fixture, never in an existing exception store. For a cycle, use a harmless one-way edge
-and then a return edge which closes the loop. Report what was actually exercised.
+and then a return edge which closes the loop.
+
+For reachability rules, require a resolved path `orders → shared → storage` with
+**no direct** `orders → storage` edge. Verify both hops and require rejection naming
+the protected source and forbidden destination. A direct-only check cannot establish
+transitive protection. When only direct dependencies are forbidden and both hops are
+permitted, require that same indirect path to pass and a direct edge to fail. Report
+what was actually exercised; an unverified required case means `BLOCKED`.
 
 ## Engineering foundations
 

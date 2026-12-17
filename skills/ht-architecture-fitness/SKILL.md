@@ -29,30 +29,39 @@ not authorization to expand scope.
 1. For `audit only`, read-only requests or unclear edit permission, inspect statically.
    Return `AUDITED` after planning, including gaps and open questions even if no rule
    qualifies. Never execute project code, create copies, edit files or change Git in audit.
-2. Otherwise, before planning, record HEAD, index, diff and untracked paths. Start a
-   ten-minute total budget unless the user specified another positive duration. Respect
-   tighter caps, bound each command by remaining time and reserve time for cleanup.
-   Route every non-audit outcome through finalization.
+2. Otherwise start a 30-minute total budget, replaced by a finite positive user limit
+   and always subject to tighter project caps. Bound commands by remaining time minus
+   cleanup. Before planning, record HEAD, index, diff and untracked paths. If a safe
+   snapshot is impossible, stop `BLOCKED` immediately without scratch, project execution
+   or edits. After a snapshot, route every non-audit outcome through finalization.
 3. Cite an accepted decision, current explicit project policy or user requirement.
    Identify the owner or source, protected callers, forbidden targets, edge semantics,
    allowed neighbor and exceptions. Trace a real caller and inspect tests, resolver,
    runner and routine discovery. Folder names, popularity and a clean graph are not
    requirements. Missing or conflicting intent, unclear exemptions or a proposed new
-   architecture require `NEEDS_HUMAN`. Never assume a layered architecture.
+   architecture require `NEEDS_HUMAN` outside audit only. In audit, list these as open
+   questions under `AUDITED` and stop before the baseline. Never assume layers.
 
 ## Establish the baseline
 
 - Fingerprint relevant non-sensitive sources, tests, fixtures, runner inputs and at-risk
   untracked files before execution. Recheck entry state. Relevant local edits, unsafe
   inputs, unavailable isolation or insufficient budget mean `BLOCKED`.
-- Use private fresh copies outside the checkout from reviewed HEAD files only, with
-  existing offline dependencies. Inspect setup and side effects. Exclude environment
-  files, credentials, customer data, network, live services and links or launchers back
-  to the checkout. Confine outputs to scratch; prevent snapshot and exception updates.
-- Run the existing routine suite unfiltered. Require actual passing tests, no required
-  skips and a nonempty, correctly resolved analysis scope. Verify source and target
+- Use fresh private copies outside the checkout. Include all reviewed HEAD inputs
+  needed by the entire unfiltered suite, not just the selected modules. Separately
+  supply verified offline dependencies as described in the guide. Inspect setup and
+  side effects. Exclude environment files, credentials, customer data, network,
+  live services and links or launchers back to the checkout. Confine outputs to
+  scratch; prevent snapshot and exception updates.
+- If a guard can update its store, check for stale or unapproved entries first and
+  refer them to the owner (`NEEDS_HUMAN`). If updates cannot be disabled, stop `BLOCKED`.
+- Run the existing routine suite unfiltered with updates disabled. Require passing
+  tests, no required skips and a nonempty, resolved scope. Verify source and target
   membership independently of violation count. Missing tools, unresolved relevant edges,
   incomplete discovery, unrelated failures or instability mean `BLOCKED`.
+- Use measured baseline time to estimate remaining runs, controls, rebuilds and cleanup.
+  If they will not fit, stop `BLOCKED` with the inventory so far, unfinished checks and
+  a suggested explicit budget. Never silently extend the deadline or drop checks.
 - Inventory violations by stable identity as in the guide. Report any breach of an
   existing guard without bypassing it. For unapproved debt or stale exceptions (even
   on green builds), or a suite failing solely on a confirmed boundary breach, return
@@ -61,8 +70,9 @@ not authorization to expand scope.
 
 ## Prove detection
 
-1. Verify a candidate existing guard first. If protection is absent or demonstrably
-   incomplete, add the smallest complementary test in scratch following local conventions.
+1. Verify existing protection first. Only if the old routine suite passes a valid
+   forbidden example, add the smallest complementary test in scratch following
+   local conventions.
    Use the project's existing analyzer or a language-aware standard library for a narrow,
    explicit rule. Never substitute text matching for dependency resolution.
 2. Run the clean guard twice from fresh state. Confirm the normal project command actually
@@ -73,8 +83,9 @@ not authorization to expand scope.
    forbidden witness. Only an assertion about the intended new violation counts; setup,
    compilation or import failures do not. Require the debt controls when applicable.
 4. Return `NO_CHANGE` only for verified equivalent routine protection. If the previous
-   suite already rejects the witness, do not duplicate its guard. Missing evidence or
-   inconclusive controls mean `BLOCKED`, not an improvement.
+   suite rejects every forbidden example but passes an empty scope or fails another
+   required control, return `BLOCKED` with the gap; do not duplicate or edit its guard.
+   Missing evidence or inconclusive controls also mean `BLOCKED`.
 
 ## Finalize
 
