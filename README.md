@@ -197,6 +197,24 @@ with synthetic data. It can add one passing local test, never a schema or produc
 change. A reproducible `DEFECT_FOUND` leaves the checkout unchanged and provides a
 test-only reproducer for `/ht-defects-remediate`.
 
+## Security hardening
+
+Use [ht-security-harden](skills/ht-security-harden/SKILL.md) to compare one approved
+control against authorized, sanitized evidence. Static audit is the default.
+
+```text
+/ht-security-harden audit only: compare the approved export policy with the supplied synthetic receipts
+/ht-security-harden audit only: compare the approved export policy with the supplied synthetic receipts; I approve this private channel for the detailed matrix
+```
+
+Use the second form only in a private channel authorized for those details.
+Otherwise expect status, safe identifiers and counts, not individual findings.
+
+Missing evidence is not a failed control. With explicit authorization for an offline
+runner, synthetic fixtures and temporary test helpers, the skill can add one local
+policy or validator test.
+It never probes live systems, changes privileges or publishes findings.
+
 ## Screenshot-based UX design review
 
 Use [ht-ux-design-review](skills/ht-ux-design-review/SKILL.md) without a Git checkout.
