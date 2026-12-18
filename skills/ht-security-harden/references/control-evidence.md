@@ -46,7 +46,9 @@ Use one row per scoped expectation:
 
 Use owner evidence supplied in the authorized request or independently verified
 reviewed records from a trusted revision. A candidate change cannot approve itself.
-Do not silently discard an applicable failed observation when later evidence conflicts.
+For the same scope and revision, an attributable, applicable `FAILED` takes
+precedence over a conflicting pass or `UNKNOWN`. Preserve both records and escalate.
+Use `UNKNOWN` for conflicts only when no such failure is established.
 Escalate credible adverse evidence and sensitive unknowns privately. Never post to a
 PR, issue or external service. If the channel is not approved for details, withhold
 sensitive content and request a private route. Apply the skill's status, safe locator
@@ -102,23 +104,28 @@ implementation is **weak**, even if substituting one operand would fail. An unre
 constant comparison does not cover the call. If provenance is unclear, stop `BLOCKED`.
 
 Use a separately authorized scratch-only helper discovered by the unchanged command.
-For example, a disposable test module can invoke one existing test with its assertion
-method wrapped in memory for that invocation. For bare assertions, use an approved
-existing observation seam or trace an independent, exact comparison and replay that
-same predicate with the real and wrong values in a scratch helper. Verify the original
-comparison actually executes; a newly invented assertion cannot prove old coverage.
-Trace the real validator call, input and correct result. At the selected assertion
-only, pass a known wrong observation to the original assertion, keeping its expected
-value and predicate unchanged. Confirm the exact substitution reached that assertion
-and restore the method even on failure. Do not edit existing files, replace a policy
-decision, disable a guard or send a request. Unaffected controls must pass.
+Keep helpers in probe copies only. Trace the real call, input and correct result.
+For each wrong observation, replay the original test-side flow from consumption
+of that result, including branches, early returns and all relevant assertions.
+Use an approved test seam or a faithful scratch replay of simple traced test logic.
+First match normal execution with the correct value. Vary only the observed input
+to that test logic; never edit existing files, replace a policy decision, disable
+a guard or send a request. Unaffected controls must pass.
+
+An assertion-only replay suffices only with proven unconditional reachability.
+For example, `if result == DENY: assert result == DENY` skips the assertion on
+`ALLOW`. Count that skip as a miss, not detection. Conversely, a non-null check
+followed by an unconditional exact check can jointly protect the case. A new
+predicate cannot prove old coverage. If replay fidelity is uncertain, stop `BLOCKED`.
 
 Classify each required case separately:
 
-- **Covered:** the independent assertion rejects each relevant wrong observation.
-  Require this for every required case to claim equivalent coverage.
-- **Weak:** the expectation demonstrably depends on the result, or a relevant wrong
-  observation reached the assertion but it still passed. Both are gaps.
+- **Covered:** for each relevant wrong observation at least one applicable test
+  fails on an independent assertion because of that observation. Different tests
+  can catch different errors. Require this for every case to claim equivalence.
+- **Weak:** at least one wrong observation demonstrably escapes all applicable
+  existing tests. A weak assertion alone is not a gap. Distinguish a proven
+  branch bypass from a broken probe.
 - **Absent:** trace normal discovery and calls to prove the case is missing. Exercise
   the same input and observation separately in a scratch driver. Do not credit that
   driver as an existing assertion.
